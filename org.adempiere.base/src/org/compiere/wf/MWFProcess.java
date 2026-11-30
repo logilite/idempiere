@@ -411,21 +411,25 @@ public class MWFProcess extends X_AD_WF_Process
 		last.setProcessed(true);
 		last.saveEx();
 
-		String nextOption = lastPO != null ? (String) lastPO.get_Attribute(MWFActivity.WF_Activity_Next_Node_Action) : null;
+		String nextAction = lastPO != null ? (String) lastPO.get_Attribute(MWFActivity.WF_Activity_Next_Node_Action) : null;
+		boolean isNextActionDone = Util.isEmpty(nextAction,	true) ? true: (boolean) lastPO.get_Attribute(MWFActivity.WF_Next_Node_Action_Completed);
 		//	Start next activity
 		String split = last.getNode().getSplitElement();
 		for (int i = 0; i < transitions.length; i++)
 		{
-			if (!Util.isEmpty(nextOption) && !nextOption.equalsIgnoreCase(transitions[i].getValue()))
+			if (!isNextActionDone && !Util.isEmpty(nextAction) && !nextAction.equalsIgnoreCase(transitions[i].getValue()))
 			{
 				if (log.isLoggable(Level.FINE))
-					log.fine("Skipping transition " + transitions[i] + " - option mismatch: " + nextOption + " vs " + transitions[i].getValue());
+					log.fine("Skipping transition " + transitions[i] + " - option mismatch: " + nextAction + " vs " + transitions[i].getValue());
 				continue;
 			}
 
 			//	Is this a valid transition?
 			if (!transitions[i].isValidFor(last))
 				continue;
+			
+			if (lastPO != null)
+				lastPO.set_Attribute(MWFActivity.WF_Next_Node_Action_Completed, true);
 
 			//	Start new Activity...
 			MWFActivity activity = new MWFActivity (this, transitions[i].getAD_WF_Next_ID(), lastPO);
