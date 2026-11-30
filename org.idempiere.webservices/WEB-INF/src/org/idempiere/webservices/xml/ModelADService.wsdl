@@ -1,0 +1,585 @@
+<?xml version="1.0" ?><wsdl:definitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://idempiere.org/ADInterface/1_0" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:ns1="http://schemas.xmlsoap.org/soap/http" name="ModelADService" targetNamespace="http://idempiere.org/ADInterface/1_0">
+  <wsdl:types>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  targetNamespace="http://idempiere.org/ADInterface/1_0"
+  xmlns:tns="http://idempiere.org/ADInterface/1_0"
+  elementFormDefault="qualified">
+
+   <xsd:element name="WindowTabData" type="tns:WindowTabData"/>
+
+   <xsd:complexType name="WindowTabData">
+   	<xsd:sequence>
+   		<xsd:element name="DataSet" type="tns:DataSet" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="RowCount" type="xsd:int" minOccurs="0" maxOccurs="1"/>   		
+   		<xsd:element name="Success" type="xsd:boolean" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="Error" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="ErrorInfo" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="Status" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="StatusError" type="xsd:boolean" minOccurs="0" maxOccurs="1"/>
+   		<xsd:element name="ADLoginResponse" type="tns:ADLoginResponse" minOccurs="0"/>
+   	</xsd:sequence>
+   	<xsd:attribute name="NumRows" type="xsd:int" />
+   	<xsd:attribute name="TotalRows" type="xsd:int" />   	
+   	<xsd:attribute name="StartRow" type="xsd:int" />    	
+   </xsd:complexType>
+
+   <xsd:complexType name="DataSet">
+   	<xsd:sequence>
+   		<xsd:element name="DataRow" type="tns:DataRow" minOccurs="0" maxOccurs="unbounded"/>
+   	</xsd:sequence>
+   </xsd:complexType>
+
+
+   <xsd:complexType name="DataRow">
+   	<xsd:sequence>
+   		<xsd:element name="field" type="tns:DataField" minOccurs="0" maxOccurs="unbounded"/>
+   	</xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="DataField">
+   	<xsd:sequence>
+ 	  		<xsd:element name="val" type="xsd:string" />
+ 	  		<xsd:element name="lookup" type="tns:LookupValues" minOccurs="0" maxOccurs="1"/>
+   	</xsd:sequence>
+   	<xsd:attribute name="type" type="xsd:string" use="optional"/>
+   	<xsd:attribute name="column" type="xsd:string" />   	
+   	<xsd:attribute name="lval" type="xsd:string" use="optional"/>
+   	<xsd:attribute name="disp" type="xsd:boolean" use="optional"/>
+   	<xsd:attribute name="edit" type="xsd:boolean" use="optional"/>
+   	<xsd:attribute name="error" type="xsd:boolean" use="optional"/>
+   	<xsd:attribute name="errorVal" type="xsd:string" use="optional"/>
+   </xsd:complexType>
+
+   <xsd:complexType name="LookupValues">
+   	<xsd:sequence>
+   		<xsd:element name="lv" type="tns:LookupValue" minOccurs="0" maxOccurs="unbounded"/>
+   	</xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="LookupValue">
+   	<xsd:sequence>
+   	</xsd:sequence>
+   	<xsd:attribute name="val" type="xsd:string"/>
+   	<xsd:attribute name="key" type="xsd:string"/>
+   </xsd:complexType>
+
+   <xsd:element name="GetProcessParams" type="tns:GetProcessParams"/>
+   <xsd:element name="ProcessParams" type="tns:ProcessParams"/>
+   <xsd:element name="RunProcess" type="tns:RunProcess"/>
+   <xsd:element name="RunProcessResponse" type="tns:RunProcessResponse"/>
+
+   <xsd:complexType name="ProcessParams">
+   	<xsd:sequence>
+   	  <xsd:element name="Params" type="tns:ProcessParamList" />
+	  <xsd:element name="Description" type="xsd:string"/>   	
+	  <xsd:element name="Name" type="xsd:string"/>   	
+	  <xsd:element name="Help" type="xsd:string"/>   	  	
+   	</xsd:sequence>
+   	<xsd:attribute name="AD_Process_ID" type="xsd:int"/>
+   </xsd:complexType>
+
+   <xsd:complexType name="GetProcessParams">
+   	<xsd:sequence>
+   	</xsd:sequence>
+   	<xsd:attribute name="AD_Process_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Menu_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Record_ID" type="xsd:int"/> 	
+   </xsd:complexType>
+
+   <xsd:complexType name="RunProcess">
+   <xsd:sequence>
+   	<xsd:element name="ParamValues" type="tns:DataRow"/>
+   </xsd:sequence>
+   	<xsd:attribute name="AD_Process_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Menu_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Record_ID" type="xsd:int"/> 	
+   	<xsd:attribute name="DocAction" type="xsd:string"/>
+   </xsd:complexType>
+
+   <xsd:complexType name="RunProcessResponse">
+   <xsd:sequence>
+   	<xsd:element name="Error" type="xsd:string"/>   	
+   	<xsd:element name="Summary" type="xsd:string"/>
+   	<xsd:element name="LogInfo" type="xsd:string"/>
+   	<xsd:element name="Data" type="xsd:hexBinary"/>
+   	<xsd:element name="ADLoginResponse" type="tns:ADLoginResponse" minOccurs="0"/>
+   </xsd:sequence>
+   <xsd:attribute name="IsError" type="xsd:boolean"/>
+   <xsd:attribute name="IsReport" type="xsd:boolean"/>
+   <xsd:attribute name="ReportFormat" type="xsd:string"/>
+   </xsd:complexType>
+
+
+   <xsd:complexType name="ProcessParamList">
+   	<xsd:sequence>
+   		<xsd:element name="Param" type="tns:ProcessParam" minOccurs="0" maxOccurs="unbounded"/>
+   	</xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="ProcessParam">
+   	<xsd:sequence>
+   		<xsd:element name="Description" type="xsd:string"/>
+	   	<xsd:element name="Help" type="xsd:string"/>   	
+ 		<xsd:element name="lookup" type="tns:LookupValues" minOccurs="0" maxOccurs="1"/>
+   	</xsd:sequence>
+   	<xsd:attribute name="Name" type="xsd:string"/>
+   	<xsd:attribute name="DefaultValue" type="xsd:string"/>	
+   	<xsd:attribute name="DefaultValue2" type="xsd:string"/>	
+   	<xsd:attribute name="IsMandatory" type="xsd:boolean"/>
+   	<xsd:attribute name="IsRange" type="xsd:boolean"/>   	
+   	<xsd:attribute name="FieldLength" type="xsd:int"/>
+   	<xsd:attribute name="DisplayType" type="xsd:int"/>   	   	
+	<xsd:attribute name="ColumnName" type="xsd:string"/>    	
+   </xsd:complexType>
+
+
+<xsd:element name="ADLoginRequest" type="tns:ADLoginRequest"/>
+<xsd:element name="ADLoginResponse" type="tns:ADLoginResponse"/>
+
+<xsd:complexType name="ADLoginRequest">
+<xsd:sequence>
+  <xsd:element name="user" type="xsd:string"/>
+  <xsd:element name="Token" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="pass" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="lang" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="ClientID" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="RoleID" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="OrgID" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="WarehouseID" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+  <xsd:element name="stage" type="xsd:int" minOccurs="0" maxOccurs="1"/>
+</xsd:sequence>
+</xsd:complexType>
+
+<xsd:complexType name="ADLoginResponse">
+<xsd:sequence>
+  <xsd:element name="Token" type="xsd:string" minOccurs="0"/>
+  <xsd:element name="status" type="xsd:int" minOccurs="0"/>
+  <xsd:element name="roles" type="xsd:int" minOccurs="0"/>
+  <xsd:element name="langs" type="xsd:string" minOccurs="0"/>
+  <xsd:element name="orgs" type="xsd:int" minOccurs="0"/>
+  <xsd:element name="clients" type="xsd:int" minOccurs="0"/>
+  <xsd:element name="warehouses" type="xsd:int" minOccurs="0"/>
+</xsd:sequence>
+</xsd:complexType>
+
+	<xsd:complexType name="StandardResponse">
+		<xsd:sequence>
+			<xsd:element name="Error" type="xsd:string" minOccurs="0" />
+			<xsd:element name="outputFields" type="tns:outputFields" minOccurs="0" maxOccurs="unbounded"/>
+			<xsd:element name="RunProcessResponse" type="tns:RunProcessResponse"  minOccurs="0"/>
+			<xsd:element name="WindowTabData" type="tns:WindowTabData"   minOccurs="0"/>
+			<xsd:element name="ADLoginResponse" type="tns:ADLoginResponse" minOccurs="0"/>
+		</xsd:sequence>
+		<xsd:attribute name="IsError" type="xsd:boolean" />
+		<xsd:attribute name="IsRolledBack" type="xsd:boolean" />
+		<xsd:attribute name="RecordID" type="xsd:int" />
+	</xsd:complexType>
+
+	<xsd:complexType name="outputFields">
+		<xsd:sequence>
+			<xsd:element name="outputField" type="tns:outputField" maxOccurs="unbounded"/>
+		</xsd:sequence>
+	</xsd:complexType>
+	<xsd:complexType name="outputField">
+		<xsd:attribute name="column" type="xsd:string" />
+		<xsd:attribute name="value" type="xsd:string" />
+		<xsd:attribute name="Text" type="xsd:string" />
+	</xsd:complexType>
+
+
+<xsd:element name="StandardResponse" type="tns:StandardResponse"/>
+
+<!-- Elements added for model web services -->
+
+   <xsd:element name="ModelSetDocActionRequest" type="tns:ModelSetDocActionRequest"/>
+
+   <xsd:complexType name="ModelSetDocAction">
+   <xsd:sequence>
+     <xsd:element name="serviceType" type="xsd:string"/>
+     <xsd:element name="tableName" type="xsd:string"/>
+     <xsd:element name="recordID" type="xsd:int"/>
+     <xsd:element name="recordIDVariable" type="xsd:string" minOccurs="0"/>
+     <xsd:element name="docAction" type="xsd:string"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="ModelSetDocActionRequest">
+   <xsd:sequence>
+     <xsd:element name="ModelSetDocAction" type="tns:ModelSetDocAction" minOccurs="1" maxOccurs="1"/>
+     <xsd:element name="ADLoginRequest" type="tns:ADLoginRequest" minOccurs="1" maxOccurs="1"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:element name="ModelRunProcess" type="tns:ModelRunProcess"/>
+
+   <xsd:complexType name="ModelRunProcess">
+    <xsd:sequence>
+      <xsd:element name="serviceType" type="xsd:string"/>
+   	  <xsd:element name="ParamValues" type="tns:DataRow"/>
+    </xsd:sequence>
+   	<xsd:attribute name="AD_Process_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Menu_ID" type="xsd:int"/>
+   	<xsd:attribute name="AD_Record_ID" type="xsd:int"/> 	
+   	<xsd:attribute name="DocAction" type="xsd:string"/>
+   </xsd:complexType>
+
+   <xsd:element name="ModelRunProcessRequest" type="tns:ModelRunProcessRequest"/>
+
+   <xsd:complexType name="ModelRunProcessRequest">
+   <xsd:sequence>
+     <xsd:element name="ModelRunProcess" type="tns:ModelRunProcess" minOccurs="1" maxOccurs="1"/>
+     <xsd:element name="ADLoginRequest" type="tns:ADLoginRequest" minOccurs="1" maxOccurs="1"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:element name="ModelGetListRequest" type="tns:ModelGetListRequest"/>
+
+   <xsd:complexType name="ModelGetList">
+   <xsd:sequence>
+     <xsd:element name="serviceType" type="xsd:string"/>
+     <xsd:element name="AD_Reference_ID" type="xsd:int"/>
+     <xsd:element name="Filter" type="xsd:string"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="ModelGetListRequest">
+   <xsd:sequence>
+     <xsd:element name="ModelGetList" type="tns:ModelGetList" minOccurs="1" maxOccurs="1"/>
+     <xsd:element name="ADLoginRequest" type="tns:ADLoginRequest" minOccurs="1" maxOccurs="1"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:element name="ModelCRUDRequest" type="tns:ModelCRUDRequest"/>
+
+   <xsd:complexType name="ModelCRUD">
+   <xsd:sequence>
+     <xsd:element name="serviceType" type="xsd:string"/>
+     <xsd:element name="TableName" type="xsd:string"/>
+     <xsd:element name="RecordID" type="xsd:int"/>
+     <xsd:element name="recordIDVariable" type="xsd:string" minOccurs="0"/>
+     <xsd:element name="Filter" type="xsd:string"  minOccurs="0" maxOccurs="1"/>
+     <xsd:element name="Action">
+     	<xsd:simpleType>
+     		<xsd:restriction base="xsd:string">
+     			<xsd:enumeration value="Create"></xsd:enumeration>
+     			<xsd:enumeration value="Read"></xsd:enumeration>
+     			<xsd:enumeration value="Update"></xsd:enumeration>
+     			<xsd:enumeration value="Delete"></xsd:enumeration>
+     			<xsd:enumeration value="CreateUpdate"></xsd:enumeration>
+     		</xsd:restriction>
+     	</xsd:simpleType>
+     </xsd:element>
+     <xsd:element name="Offset" type="xsd:int" maxOccurs="1" minOccurs="0"/>
+     <xsd:element name="Limit" type="xsd:int" maxOccurs="1" minOccurs="0"/>
+     <xsd:element name="DataRow" type="tns:DataRow" minOccurs="0" maxOccurs="1"/>
+   </xsd:sequence>
+   </xsd:complexType>
+
+   <xsd:complexType name="ModelCRUDRequest">
+   <xsd:sequence>
+     <xsd:element name="ModelCRUD" type="tns:ModelCRUD" minOccurs="1" maxOccurs="1"/>
+     <xsd:element name="ADLoginRequest" type="tns:ADLoginRequest" minOccurs="1" maxOccurs="1"/>
+   </xsd:sequence>
+ </xsd:complexType>
+
+
+	<xsd:complexType name="operations">
+		<xsd:sequence>
+			<xsd:element name="operation" type="tns:operation" minOccurs="1" maxOccurs="unbounded"></xsd:element>
+		</xsd:sequence>
+	</xsd:complexType>
+	
+	<xsd:complexType name="operation">
+		<xsd:sequence>
+			<xsd:element name="TargetPort">
+		     	<xsd:simpleType>
+		     		<xsd:restriction base="xsd:string">
+		     			<xsd:enumeration value="createData"></xsd:enumeration>
+		     			<xsd:enumeration value="readData"></xsd:enumeration>
+		     			<xsd:enumeration value="updateData"></xsd:enumeration>
+		     			<xsd:enumeration value="deleteData"></xsd:enumeration>
+		     			<xsd:enumeration value="runProcess"></xsd:enumeration>
+		     			<xsd:enumeration value="setDocAction"></xsd:enumeration>
+		     			<xsd:enumeration value="createUpdateData"></xsd:enumeration>
+		     		</xsd:restriction>
+		     	</xsd:simpleType>
+		     </xsd:element>
+			<xsd:element name="ModelCRUD" type="tns:ModelCRUD" minOccurs="0"></xsd:element>
+			<xsd:element name="ModelSetDocAction" type="tns:ModelSetDocAction" minOccurs="0"></xsd:element>
+			<xsd:element name="ModelRunProcess" type="tns:ModelRunProcess" minOccurs="0"></xsd:element>
+		</xsd:sequence>
+		<xsd:attribute name="preCommit" type="xsd:boolean" default="false"></xsd:attribute>
+		<xsd:attribute name="postCommit" type="xsd:boolean" default="false"></xsd:attribute>
+	</xsd:complexType>
+	<xsd:element name="CompositeRequest" type="tns:CompositeRequest"></xsd:element>
+	<xsd:complexType name="CompositeRequest">
+		<xsd:sequence>
+			<xsd:element name="ADLoginRequest" type="tns:ADLoginRequest"></xsd:element>
+		     <xsd:element name="serviceType" type="xsd:string"/>
+			<xsd:element name="operations" type="tns:operations" maxOccurs="unbounded"></xsd:element>
+		</xsd:sequence>
+	</xsd:complexType>
+
+
+<xsd:element name="CompositeResponses" type="tns:CompositeResponses"></xsd:element>
+
+<xsd:complexType name="CompositeResponses">
+	<xsd:sequence>
+		<xsd:element name="CompositeResponse" type="tns:CompositeResponse" minOccurs="0" maxOccurs="unbounded"></xsd:element>
+		<xsd:element name="ADLoginResponse" type="tns:ADLoginResponse" minOccurs="0"/>
+	</xsd:sequence>
+</xsd:complexType>
+
+
+<xsd:complexType name="CompositeResponse">
+	<xsd:sequence>
+		<xsd:element name="StandardResponse" type="tns:StandardResponse" minOccurs="1" maxOccurs="unbounded"></xsd:element>
+	</xsd:sequence>
+</xsd:complexType>
+
+
+
+</xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="createDataResponse">
+    <wsdl:part element="tns:StandardResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="createUpdateData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="runProcessResponse">
+    <wsdl:part element="tns:RunProcessResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="readData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="runProcess">
+    <wsdl:part element="tns:ModelRunProcessRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="updateData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="runProcessTrxResponse">
+    <wsdl:part element="tns:RunProcessResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="setDocActionResponse">
+    <wsdl:part element="tns:StandardResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="runProcessTrx">
+    <wsdl:part element="tns:ModelRunProcessRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="deleteDataResponse">
+    <wsdl:part element="tns:StandardResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="readDataResponse">
+    <wsdl:part element="tns:WindowTabData" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="updateDataResponse">
+    <wsdl:part element="tns:StandardResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="setDocAction">
+    <wsdl:part element="tns:ModelSetDocActionRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="createData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="deleteData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="createUpdateDataResponse">
+    <wsdl:part element="tns:StandardResponse" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="queryDataResponse">
+    <wsdl:part element="tns:WindowTabData" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="getList">
+    <wsdl:part element="tns:ModelGetListRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="getListResponse">
+    <wsdl:part element="tns:WindowTabData" name="return">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="queryData">
+    <wsdl:part element="tns:ModelCRUDRequest" name="arg0">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="ModelADService">
+    <wsdl:operation name="createUpdateData">
+      <wsdl:input message="tns:createUpdateData" name="createUpdateData">
+    </wsdl:input>
+      <wsdl:output message="tns:createUpdateDataResponse" name="createUpdateDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="runProcessTrx">
+      <wsdl:input message="tns:runProcessTrx" name="runProcessTrx">
+    </wsdl:input>
+      <wsdl:output message="tns:runProcessTrxResponse" name="runProcessTrxResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="setDocAction">
+      <wsdl:input message="tns:setDocAction" name="setDocAction">
+    </wsdl:input>
+      <wsdl:output message="tns:setDocActionResponse" name="setDocActionResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="createData">
+      <wsdl:input message="tns:createData" name="createData">
+    </wsdl:input>
+      <wsdl:output message="tns:createDataResponse" name="createDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="deleteData">
+      <wsdl:input message="tns:deleteData" name="deleteData">
+    </wsdl:input>
+      <wsdl:output message="tns:deleteDataResponse" name="deleteDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="readData">
+      <wsdl:input message="tns:readData" name="readData">
+    </wsdl:input>
+      <wsdl:output message="tns:readDataResponse" name="readDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="getList">
+      <wsdl:input message="tns:getList" name="getList">
+    </wsdl:input>
+      <wsdl:output message="tns:getListResponse" name="getListResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="runProcess">
+      <wsdl:input message="tns:runProcess" name="runProcess">
+    </wsdl:input>
+      <wsdl:output message="tns:runProcessResponse" name="runProcessResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="updateData">
+      <wsdl:input message="tns:updateData" name="updateData">
+    </wsdl:input>
+      <wsdl:output message="tns:updateDataResponse" name="updateDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="queryData">
+      <wsdl:input message="tns:queryData" name="queryData">
+    </wsdl:input>
+      <wsdl:output message="tns:queryDataResponse" name="queryDataResponse">
+    </wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="ModelADServiceSoapBinding" type="tns:ModelADService">
+    <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"></soap:binding>
+    <wsdl:operation name="createUpdateData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="createUpdateData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="createUpdateDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="runProcessTrx">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="runProcessTrx">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="runProcessTrxResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="setDocAction">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="setDocAction">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="setDocActionResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="createData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="createData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="createDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="deleteData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="deleteData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="deleteDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="readData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="readData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="readDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="getList">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="getList">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="getListResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="runProcess">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="runProcess">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="runProcessResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="updateData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="updateData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="updateDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="queryData">
+      <soap:operation soapAction="" style="rpc"></soap:operation>
+      <wsdl:input name="queryData">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:input>
+      <wsdl:output name="queryDataResponse">
+        <soap:body namespace="http://idempiere.org/ADInterface/1_0" use="literal"></soap:body>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="ModelADService">
+    <wsdl:port binding="tns:ModelADServiceSoapBinding" name="ModelADServiceImplPort">
+      <soap:address location="http://localhost:8080/ADInterface/services/ModelADService"></soap:address>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
