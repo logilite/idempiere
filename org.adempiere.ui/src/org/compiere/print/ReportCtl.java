@@ -547,7 +547,7 @@ public class ReportCtl
 	private static void createOutput(ReportEngine re, boolean printPreview, String printerName)
 	{
 		if (m_pi != null)
-			m_pi.setRowCount(re.getPrintData().getRowCount());
+			m_pi.setRowCount(re.getRowCount());	// 0 without print data, e.g. a print format without items
 		if (printPreview)
 			preview(re);
 		else {
