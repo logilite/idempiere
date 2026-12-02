@@ -41,21 +41,6 @@ public interface I_AD_AlertRule
 
     /** Load Meta Data */
 
-    /** Column name AD_Alert_ID */
-    public static final String COLUMNNAME_AD_Alert_ID = "AD_Alert_ID";
-
-	/** Set Alert.
-	  * iDempiere Alert
-	  */
-	public void setAD_Alert_ID (int AD_Alert_ID);
-
-	/** Get Alert.
-	  * iDempiere Alert
-	  */
-	public int getAD_Alert_ID();
-
-	public org.compiere.model.I_AD_Alert getAD_Alert() throws RuntimeException;
-
     /** Column name AD_AlertRule_ID */
     public static final String COLUMNNAME_AD_AlertRule_ID = "AD_AlertRule_ID";
 
@@ -78,11 +63,26 @@ public interface I_AD_AlertRule
 	/** Get AD_AlertRule_UU	  */
 	public String getAD_AlertRule_UU();
 
+    /** Column name AD_Alert_ID */
+    public static final String COLUMNNAME_AD_Alert_ID = "AD_Alert_ID";
+
+	/** Set Alert.
+	  * iDempiere Alert
+	  */
+	public void setAD_Alert_ID (int AD_Alert_ID);
+
+	/** Get Alert.
+	  * iDempiere Alert
+	  */
+	public int getAD_Alert_ID();
+
+	public org.compiere.model.I_AD_Alert getAD_Alert() throws RuntimeException;
+
     /** Column name AD_Client_ID */
     public static final String COLUMNNAME_AD_Client_ID = "AD_Client_ID";
 
-	/** Get Tenant.
-	  * Tenant for this installation.
+	/** Get Client.
+	  * Client/Tenant for this installation.
 	  */
 	public int getAD_Client_ID();
 
@@ -90,12 +90,12 @@ public interface I_AD_AlertRule
     public static final String COLUMNNAME_AD_Org_ID = "AD_Org_ID";
 
 	/** Set Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public void setAD_Org_ID (int AD_Org_ID);
 
 	/** Get Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public int getAD_Org_ID();
 
@@ -129,6 +129,21 @@ public interface I_AD_AlertRule
 	  * User who created this records
 	  */
 	public int getCreatedBy();
+
+    /** Column name EntityType */
+    public static final String COLUMNNAME_EntityType = "EntityType";
+
+	/** Set Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public void setEntityType (String EntityType);
+
+	/** Get Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public String getEntityType();
 
     /** Column name ErrorMsg */
     public static final String COLUMNNAME_ErrorMsg = "ErrorMsg";

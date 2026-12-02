@@ -31,7 +31,7 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_AlertRule (Properties ctx, int AD_AlertRule_ID, String trxName)
@@ -39,8 +39,10 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
       super (ctx, AD_AlertRule_ID, trxName);
       /** if (AD_AlertRule_ID == 0)
         {
-			setAD_Alert_ID (0);
 			setAD_AlertRule_ID (0);
+			setAD_Alert_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFromClause (null);
 			setIsValid (true);
 // Y
@@ -55,8 +57,10 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
       super (ctx, AD_AlertRule_ID, trxName, virtualColumns);
       /** if (AD_AlertRule_ID == 0)
         {
-			setAD_Alert_ID (0);
 			setAD_AlertRule_ID (0);
+			setAD_Alert_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFromClause (null);
 			setIsValid (true);
 // Y
@@ -71,8 +75,10 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
       super (ctx, AD_AlertRule_UU, trxName);
       /** if (AD_AlertRule_UU == null)
         {
-			setAD_Alert_ID (0);
 			setAD_AlertRule_ID (0);
+			setAD_Alert_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFromClause (null);
 			setIsValid (true);
 // Y
@@ -87,8 +93,10 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
       super (ctx, AD_AlertRule_UU, trxName, virtualColumns);
       /** if (AD_AlertRule_UU == null)
         {
-			setAD_Alert_ID (0);
 			setAD_AlertRule_ID (0);
+			setAD_Alert_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFromClause (null);
 			setIsValid (true);
 // Y
@@ -124,34 +132,6 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
         .append(get_ID()).append(",Name=").append(getName()).append("]");
       return sb.toString();
     }
-
-	public org.compiere.model.I_AD_Alert getAD_Alert() throws RuntimeException
-	{
-		return (org.compiere.model.I_AD_Alert)MTable.get(getCtx(), org.compiere.model.I_AD_Alert.Table_ID)
-			.getPO(getAD_Alert_ID(), get_TrxName());
-	}
-
-	/** Set Alert.
-		@param AD_Alert_ID iDempiere Alert
-	*/
-	public void setAD_Alert_ID (int AD_Alert_ID)
-	{
-		if (AD_Alert_ID < 1)
-			set_ValueNoCheck (COLUMNNAME_AD_Alert_ID, null);
-		else
-			set_ValueNoCheck (COLUMNNAME_AD_Alert_ID, Integer.valueOf(AD_Alert_ID));
-	}
-
-	/** Get Alert.
-		@return iDempiere Alert
-	  */
-	public int getAD_Alert_ID()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_AD_Alert_ID);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
 
 	/** Set Alert Rule.
 		@param AD_AlertRule_ID Definition of the alert element
@@ -190,6 +170,34 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
 		return (String)get_Value(COLUMNNAME_AD_AlertRule_UU);
 	}
 
+	public org.compiere.model.I_AD_Alert getAD_Alert() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_Alert)MTable.get(getCtx(), org.compiere.model.I_AD_Alert.Table_ID)
+			.getPO(getAD_Alert_ID(), get_TrxName());
+	}
+
+	/** Set Alert.
+		@param AD_Alert_ID iDempiere Alert
+	*/
+	public void setAD_Alert_ID (int AD_Alert_ID)
+	{
+		if (AD_Alert_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_AD_Alert_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_AD_Alert_ID, Integer.valueOf(AD_Alert_ID));
+	}
+
+	/** Get Alert.
+		@return iDempiere Alert
+	  */
+	public int getAD_Alert_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_AD_Alert_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
 	public org.compiere.model.I_AD_Table getAD_Table() throws RuntimeException
 	{
 		return (org.compiere.model.I_AD_Table)MTable.get(getCtx(), org.compiere.model.I_AD_Table.Table_ID)
@@ -216,6 +224,25 @@ public class X_AD_AlertRule extends PO implements I_AD_AlertRule, I_Persistent
 		if (ii == null)
 			 return 0;
 		return ii.intValue();
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** Set Error Msg.

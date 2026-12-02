@@ -22,7 +22,7 @@ import org.compiere.util.KeyNamePair;
 
 /** Generated Interface for AD_ImportTemplate
  *  @author iDempiere (generated) 
- *  @version Release 12
+ *  @version Release 11
  */
 public interface I_AD_ImportTemplate 
 {
@@ -44,8 +44,8 @@ public interface I_AD_ImportTemplate
     /** Column name AD_Client_ID */
     public static final String COLUMNNAME_AD_Client_ID = "AD_Client_ID";
 
-	/** Get Tenant.
-	  * Tenant for this installation.
+	/** Get Client.
+	  * Client/Tenant for this installation.
 	  */
 	public int getAD_Client_ID();
 
@@ -71,12 +71,12 @@ public interface I_AD_ImportTemplate
     public static final String COLUMNNAME_AD_Org_ID = "AD_Org_ID";
 
 	/** Set Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public void setAD_Org_ID (int AD_Org_ID);
 
 	/** Get Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public int getAD_Org_ID();
 
@@ -110,6 +110,24 @@ public interface I_AD_ImportTemplate
 
 	public org.compiere.model.I_AD_Window getAD_Window() throws RuntimeException;
 
+    /** Column name CSVAliasHeader */
+    public static final String COLUMNNAME_CSVAliasHeader = "CSVAliasHeader";
+
+	/** Set CSV Alias Header	  */
+	public void setCSVAliasHeader (String CSVAliasHeader);
+
+	/** Get CSV Alias Header	  */
+	public String getCSVAliasHeader();
+
+    /** Column name CSVHeader */
+    public static final String COLUMNNAME_CSVHeader = "CSVHeader";
+
+	/** Set CSV Header	  */
+	public void setCSVHeader (String CSVHeader);
+
+	/** Get CSV Header	  */
+	public String getCSVHeader();
+
     /** Column name CharacterSet */
     public static final String COLUMNNAME_CharacterSet = "CharacterSet";
 
@@ -135,24 +153,6 @@ public interface I_AD_ImportTemplate
 	  */
 	public int getCreatedBy();
 
-    /** Column name CSVAliasHeader */
-    public static final String COLUMNNAME_CSVAliasHeader = "CSVAliasHeader";
-
-	/** Set CSV Alias Header	  */
-	public void setCSVAliasHeader (String CSVAliasHeader);
-
-	/** Get CSV Alias Header	  */
-	public String getCSVAliasHeader();
-
-    /** Column name CSVHeader */
-    public static final String COLUMNNAME_CSVHeader = "CSVHeader";
-
-	/** Set CSV Header	  */
-	public void setCSVHeader (String CSVHeader);
-
-	/** Get CSV Header	  */
-	public String getCSVHeader();
-
     /** Column name Description */
     public static final String COLUMNNAME_Description = "Description";
 
@@ -165,6 +165,21 @@ public interface I_AD_ImportTemplate
 	  * Optional short description of the record
 	  */
 	public String getDescription();
+
+    /** Column name EntityType */
+    public static final String COLUMNNAME_EntityType = "EntityType";
+
+	/** Set Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public void setEntityType (String EntityType);
+
+	/** Get Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public String getEntityType();
 
     /** Column name ImportTemplateType */
     public static final String COLUMNNAME_ImportTemplateType = "ImportTemplateType";

@@ -31,7 +31,7 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_Sequence (Properties ctx, int AD_Sequence_ID, String trxName)
@@ -44,6 +44,8 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 // 1000000
 			setCurrentNextSys (0);
 // 100
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIncrementNo (0);
 // 1
 			setIsAutoSequence (false);
@@ -68,6 +70,8 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 // 1000000
 			setCurrentNextSys (0);
 // 100
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIncrementNo (0);
 // 1
 			setIsAutoSequence (false);
@@ -92,6 +96,8 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 // 1000000
 			setCurrentNextSys (0);
 // 100
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIncrementNo (0);
 // 1
 			setIsAutoSequence (false);
@@ -116,6 +122,8 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 // 1000000
 			setCurrentNextSys (0);
 // 100
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIncrementNo (0);
 // 1
 			setIsAutoSequence (false);
@@ -280,6 +288,25 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 		return (String)get_Value(COLUMNNAME_Description);
 	}
 
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
+	}
+
 	/** Set Increment.
 		@param IncrementNo The number to increment the last document number by
 	*/
@@ -382,19 +409,18 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 	public boolean isTableID()
 	{
 		Object oo = get_Value(COLUMNNAME_IsTableID);
-		if (oo != null) 
+		if (oo != null)
 		{
-			 if (oo instanceof Boolean) 
-				 return ((Boolean)oo).booleanValue(); 
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
 			return "Y".equals(oo);
 		}
 		return false;
 	}
 
 	/** Set Use Fiscal Year.
-		@param IsUseFiscalYear 
-		Use Fiscal Year to restart the sequence.
-	  */
+		@param IsUseFiscalYear Use Fiscal Year to restart the sequence.
+	*/
 	public void setIsUseFiscalYear (boolean IsUseFiscalYear)
 	{
 		set_Value (COLUMNNAME_IsUseFiscalYear, Boolean.valueOf(IsUseFiscalYear));
@@ -403,7 +429,7 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 	/** Get Use Fiscal Year.
 		@return Use Fiscal Year to restart the sequence.
 	  */
-	public boolean isUseFiscalYear () 
+	public boolean isUseFiscalYear()
 	{
 		Object oo = get_Value(COLUMNNAME_IsUseFiscalYear);
 		if (oo != null)
@@ -552,7 +578,7 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 	}
 
 	/** Set Value Format.
-		@param VFormat Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;
+		@param VFormat Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;, or ~regex
 	*/
 	public void setVFormat (String VFormat)
 	{
@@ -560,7 +586,7 @@ public class X_AD_Sequence extends PO implements I_AD_Sequence, I_Persistent
 	}
 
 	/** Get Value Format.
-		@return Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;
+		@return Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;, or ~regex
 	  */
 	public String getVFormat()
 	{

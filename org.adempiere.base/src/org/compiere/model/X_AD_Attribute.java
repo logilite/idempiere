@@ -31,7 +31,7 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_Attribute (Properties ctx, int AD_Attribute_ID, String trxName)
@@ -42,6 +42,8 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 			setAD_Attribute_ID (0);
 			setAD_Reference_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsEncrypted (false);
 			setIsFieldOnly (false);
 			setIsHeading (false);
@@ -62,6 +64,8 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 			setAD_Attribute_ID (0);
 			setAD_Reference_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsEncrypted (false);
 			setIsFieldOnly (false);
 			setIsHeading (false);
@@ -82,6 +86,8 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 			setAD_Attribute_ID (0);
 			setAD_Reference_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsEncrypted (false);
 			setIsFieldOnly (false);
 			setIsHeading (false);
@@ -102,6 +108,8 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 			setAD_Attribute_ID (0);
 			setAD_Reference_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsEncrypted (false);
 			setIsFieldOnly (false);
 			setIsHeading (false);
@@ -372,6 +380,25 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 		return (String)get_Value(COLUMNNAME_DisplayLogic);
 	}
 
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
+	}
+
 	/** Set Length.
 		@param FieldLength Length of the column in the database
 	*/
@@ -611,6 +638,22 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 		return ii.intValue();
 	}
 
+	/** Set Value Format.
+		@param VFormat Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;, or ~regex
+	*/
+	public void setVFormat (String VFormat)
+	{
+		set_Value (COLUMNNAME_VFormat, VFormat);
+	}
+
+	/** Get Value Format.
+		@return Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;, or ~regex
+	  */
+	public String getVFormat()
+	{
+		return (String)get_Value(COLUMNNAME_VFormat);
+	}
+
 	/** Set Max. Value.
 		@param ValueMax Maximum Value for a field
 	*/
@@ -641,21 +684,5 @@ public class X_AD_Attribute extends PO implements I_AD_Attribute, I_Persistent
 	public String getValueMin()
 	{
 		return (String)get_Value(COLUMNNAME_ValueMin);
-	}
-
-	/** Set Value Format.
-		@param VFormat Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;
-	*/
-	public void setVFormat (String VFormat)
-	{
-		set_Value (COLUMNNAME_VFormat, VFormat);
-	}
-
-	/** Get Value Format.
-		@return Format of the value; Can contain fixed format elements, Variables: &quot;_lLoOaAcCa09&quot;
-	  */
-	public String getVFormat()
-	{
-		return (String)get_Value(COLUMNNAME_VFormat);
 	}
 }
