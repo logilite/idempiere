@@ -20,6 +20,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -41,6 +42,7 @@ import org.compiere.model.I_AD_Process;
 import org.compiere.model.I_AD_Task;
 import org.compiere.model.I_AD_Window;
 import org.compiere.model.I_AD_Workflow;
+import org.compiere.model.PO;
 import org.compiere.model.X_AD_Menu;
 import org.compiere.model.X_AD_Package_Exp_Detail;
 import org.compiere.model.X_AD_Package_Imp_Backup;
@@ -180,6 +182,36 @@ public class MenuElementHandler extends AbstractElementHandler {
 
 	private int getDefaultMenuTreeId() {
 		return DB.getSQLValueEx(null, "SELECT AD_Tree_ID FROM AD_Tree WHERE TreeType='MM' AND AD_Client_ID=0 ORDER BY IsDefault DESC, AD_Tree_ID");
+	}
+
+	/**
+	 * Include menus whose AD_Menu record or AD_TreeNodeMM placement changed since From Date,
+	 * while still enforcing the entity type filter.
+	 */
+	@Override
+	protected boolean isPackOutElement(PIPOContext ctx, PO element) {
+		if (super.isPackOutElement(ctx, element)) {
+			return true;
+		}
+		if (element instanceof I_AD_Menu && ctx.packOut.getFromDate() != null) {
+			if (element.get_ColumnIndex("EntityType") >= 0
+					&& !ctx.packOut.isExportEntityType(element.get_Value("EntityType"))) {
+				return false;
+			}
+			// Tree placement edits (Parent_ID, SeqNo) update AD_TreeNodeMM without touching AD_Menu.Updated
+			Timestamp treeNodeUpdated = getMenuTreeNodeUpdated(ctx, element.get_ID());
+			return treeNodeUpdated != null && treeNodeUpdated.compareTo(ctx.packOut.getFromDate()) >= 0;
+		}
+		return false;
+	}
+
+	private Timestamp getMenuTreeNodeUpdated(PIPOContext ctx, int menuId) {
+		int adTreeId = getDefaultMenuTreeId();
+		if (adTreeId <= 0) {
+			return null;
+		}
+		final String sql = "SELECT Updated FROM AD_TreeNodeMM WHERE AD_Tree_ID=? AND Node_ID=?";
+		return DB.getSQLValueTSEx(getTrxName(ctx), sql, adTreeId, menuId);
 	}
 
 	public void endElement(PIPOContext ctx, Element element) throws SAXException {
