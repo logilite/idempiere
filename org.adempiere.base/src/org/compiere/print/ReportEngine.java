@@ -221,7 +221,7 @@ public class ReportEngine implements PrintServiceAttributeListener
 		if (info.isTransientObject())
 			setTranPrintFormat(pf);
 		setQuery(query);		//	loads Data
-		
+		logLanguageTrace("ctor_end", pf != null ? pf.getLanguage() : null);
 	}	//	ReportEngine
 
 	/**	Static Logger	*/
@@ -341,7 +341,7 @@ public class ReportEngine implements PrintServiceAttributeListener
 	{
 		if (m_query == null)
 			return;
-		
+		logLanguageTrace("setPrintData", m_printFormat != null ? m_printFormat.getLanguage() : null);
 		DataEngine de = new DataEngine(m_printFormat.getLanguage(),m_trxName, m_windowNo);
 		setPrintData(de.getPrintData (m_ctx, m_printFormat, m_query, m_summary, m_info.isTransientObject()));
 	//	m_printData.dump();
@@ -1074,6 +1074,7 @@ queued-job-count = 0  (class javax.print.attribute.standard.QueuedJobCount)
 				}
 				pi.setIsBatch(true);
 				pi.setPDFFileName(fileName);
+				logLanguageTrace("createPDF", m_printFormat != null ? m_printFormat.getLanguage() : null);
 				ServerProcessCtl.process(pi, (m_trxName == null ? null : Trx.get(m_trxName, false)), false);
 			} else {
 				PDFReportRendererConfiguration config = new PDFReportRendererConfiguration().setOutputFile(file);
@@ -1635,6 +1636,11 @@ queued-job-count = 0  (class javax.print.attribute.standard.QueuedJobCount)
 
 		//	Get Format & Data
 		MPrintFormat format = MPrintFormat.get (ctx, AD_PrintFormat_ID, false);
+		log.log(Level.SEVERE, String.format(
+						"[LANG_TRACE] doc_get | user=%d | type=%d | rec=%d | pfId=%d | bpLang=%s | clientLang=%s",
+						Env.getAD_User_ID(ctx), type, Record_ID, AD_PrintFormat_ID,
+						language != null ? language.getAD_Language() : "null",
+						client != null && client.getLanguage() != null ? client.getLanguage().getAD_Language() : "null"));
 		format.setLanguage(language);		//	BP Language if Multi-Lingual
 		format.setTranslationLanguage(language);
 		//	query
@@ -1890,6 +1896,30 @@ queued-job-count = 0  (class javax.print.attribute.standard.QueuedJobCount)
 	 */
 	public ProcessInfo getProcessInfo() {
 		return m_pi;
+	}
+	
+	private void logLanguageTrace(String stage, Language resolvedLang)
+	{
+		int adUserId = Env.getAD_User_ID(m_ctx != null ? m_ctx : Env.getCtx());
+		int adClientId = Env.getAD_Client_ID(m_ctx != null ? m_ctx : Env.getCtx());
+		int adOrgId = Env.getAD_Org_ID(m_ctx != null ? m_ctx : Env.getCtx());
+		String envLangCtx = Env.getContext(m_ctx != null ? m_ctx : Env.getCtx(), Env.LANGUAGE);
+		String loginLang = Language.getLoginLanguage() != null ? Language.getLoginLanguage().getAD_Language() : "null";
+		String pfLang = (m_printFormat != null && m_printFormat.getLanguage() != null)
+			? m_printFormat.getLanguage().getAD_Language() : "null";
+		String argLang = resolvedLang != null ? resolvedLang.getAD_Language() : "null";
+
+		String pfName = m_printFormat != null ? m_printFormat.getName() : "null";
+		int pfId = m_printFormat != null ? m_printFormat.get_ID() : 0;
+		int processId = m_info != null ? m_info.getAD_Process_ID() : 0;
+		int tableId = m_info != null ? m_info.getAD_Table_ID() : 0;
+		int recordId = m_info != null ? m_info.getRecord_ID() : 0;
+
+		log.log(Level.SEVERE,String.format(
+			"[LANG_TRACE] stage=%s | user=%d | client=%d | org=%d | win=%d | proc=%d | pf=%s(%d) | table=%d | rec=%d | envLang=%s | loginLang=%s | pfLang=%s | resolvedLang=%s | mLangId=%d",
+			stage, adUserId, adClientId, adOrgId, m_windowNo, processId, pfName, pfId, tableId, recordId,
+			envLangCtx, loginLang, pfLang, argLang, m_language_id
+		));
 	}
 	
 	/**
