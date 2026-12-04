@@ -44,8 +44,8 @@ public interface I_AD_Sequence
     /** Column name AD_Client_ID */
     public static final String COLUMNNAME_AD_Client_ID = "AD_Client_ID";
 
-	/** Get Tenant.
-	  * Tenant for this installation.
+	/** Get Client.
+	  * Client/Tenant for this installation.
 	  */
 	public int getAD_Client_ID();
 
@@ -53,12 +53,12 @@ public interface I_AD_Sequence
     public static final String COLUMNNAME_AD_Org_ID = "AD_Org_ID";
 
 	/** Set Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public void setAD_Org_ID (int AD_Org_ID);
 
 	/** Get Organization.
-	  * Organizational entity within tenant
+	  * Organizational entity within client
 	  */
 	public int getAD_Org_ID();
 
@@ -165,6 +165,21 @@ public interface I_AD_Sequence
 	  */
 	public String getDescription();
 
+    /** Column name EntityType */
+    public static final String COLUMNNAME_EntityType = "EntityType";
+
+	/** Set Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public void setEntityType (String EntityType);
+
+	/** Get Entity Type.
+	  * Dictionary Entity Type;
+ Determines ownership and synchronization
+	  */
+	public String getEntityType();
+
     /** Column name IncrementNo */
     public static final String COLUMNNAME_IncrementNo = "IncrementNo";
 
@@ -182,12 +197,12 @@ public interface I_AD_Sequence
     public static final String COLUMNNAME_IsActive = "IsActive";
 
 	/** Set Active.
-	  * Active is something that is no longer being used or is out of date
+	  * The record is active in the system
 	  */
 	public void setIsActive (boolean IsActive);
 
 	/** Get Active.
-	  * Active is something that is no longer being used or is out of date
+	  * The record is active in the system
 	  */
 	public boolean isActive();
 
@@ -366,7 +381,7 @@ public interface I_AD_Sequence
 	  * Format of the value;
  Can contain fixed format elements, Variables: &quot;
 _lLoOaAcCa09&quot;
-
+, or ~regex
 	  */
 	public void setVFormat (String VFormat);
 
@@ -374,7 +389,7 @@ _lLoOaAcCa09&quot;
 	  * Format of the value;
  Can contain fixed format elements, Variables: &quot;
 _lLoOaAcCa09&quot;
-
+, or ~regex
 	  */
 	public String getVFormat();
 }

@@ -31,7 +31,7 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_PrintLabel (Properties ctx, int AD_PrintLabel_ID, String trxName)
@@ -42,6 +42,8 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 			setAD_LabelPrinter_ID (0);
 			setAD_PrintLabel_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsLandscape (false);
 			setLabelHeight (0);
 			setLabelWidth (0);
@@ -58,6 +60,8 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 			setAD_LabelPrinter_ID (0);
 			setAD_PrintLabel_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsLandscape (false);
 			setLabelHeight (0);
 			setLabelWidth (0);
@@ -74,6 +78,8 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 			setAD_LabelPrinter_ID (0);
 			setAD_PrintLabel_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsLandscape (false);
 			setLabelHeight (0);
 			setLabelWidth (0);
@@ -90,6 +96,8 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 			setAD_LabelPrinter_ID (0);
 			setAD_PrintLabel_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setIsLandscape (false);
 			setLabelHeight (0);
 			setLabelWidth (0);
@@ -232,6 +240,25 @@ public class X_AD_PrintLabel extends PO implements I_AD_PrintLabel, I_Persistent
 	public String getDescription()
 	{
 		return (String)get_Value(COLUMNNAME_Description);
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** Set Landscape.
