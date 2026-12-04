@@ -27,7 +27,7 @@ ALTER TABLE AD_PrintColor ADD CONSTRAINT EntityType_ADPrintColor FOREIGN KEY (En
 ;
 
 
-UPDATE AD_PrintColor SET EntityType = CASE WHEN AD_PrintColor_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintColor SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintColor_ID<1000000 OR AD_PrintColor_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 
 -- Nov 30, 2026, 4:02:09 PM IST
@@ -35,7 +35,7 @@ UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-11-30 16:02:09',
 ;
 
 -- Nov 30, 2026, 4:02:14 PM IST
-INSERT INTO t_alter_column values('ad_printcolor','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printcolor','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Nov 30, 2026, 4:02:14 PM IST
@@ -100,13 +100,13 @@ ALTER TABLE AD_PrintFont ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintFont ADD CONSTRAINT EntityType_ADPrintFont FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintFont SET EntityType = CASE WHEN AD_PrintFont_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintFont SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintFont_ID<1000000 OR AD_PrintFont_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 -- Nov 30, 2026, 5:53:56 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-11-30 17:53:56','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217703
 ;
 
 -- Nov 30, 2026, 5:53:58 PM IST
-INSERT INTO t_alter_column values('ad_printfont','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printfont','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Nov 30, 2026, 5:53:58 PM IST
@@ -171,14 +171,14 @@ ALTER TABLE AD_PrintForm ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintForm ADD CONSTRAINT EntityType_ADPrintForm FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintForm SET EntityType = CASE WHEN AD_PrintForm_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintForm SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintForm_ID<1000000 OR AD_PrintForm_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 1:23:56 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 13:23:56','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217704
 ;
 
 -- Dec 2, 2026, 1:23:58 PM IST
-INSERT INTO t_alter_column values('ad_printform','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printform','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 1:23:58 PM IST
@@ -259,14 +259,14 @@ ALTER TABLE AD_PrintFormat ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintFormat ADD CONSTRAINT EntityType_ADPrintFormat FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintFormat SET EntityType = CASE WHEN AD_PrintFormat_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintFormat SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintFormat_ID<1000000 OR AD_PrintFormat_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 1:30:26 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 13:30:26','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217705
 ;
 
 -- Dec 2, 2026, 1:30:27 PM IST
-INSERT INTO t_alter_column values('ad_printformat','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printformat','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 1:30:27 PM IST
@@ -387,14 +387,14 @@ ALTER TABLE AD_PrintFormatItem ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintFormatItem ADD CONSTRAINT EntityType_ADPrintFormatItem FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintFormatItem SET EntityType = CASE WHEN AD_PrintFormatItem_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintFormatItem SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintFormatItem_ID<1000000 OR AD_PrintFormatItem_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 1:43:48 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 13:43:48','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217706
 ;
 
 -- Dec 2, 2026, 1:43:49 PM IST
-INSERT INTO t_alter_column values('ad_printformatitem','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printformatitem','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 1:43:49 PM IST
@@ -663,14 +663,14 @@ ALTER TABLE AD_PrintGraph ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintGraph ADD CONSTRAINT EntityType_ADPrintGraph FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintGraph SET EntityType = CASE WHEN AD_PrintGraph_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintGraph SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintGraph_ID<1000000 OR AD_PrintGraph_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 1:51:37 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 13:51:37','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217707
 ;
 
 -- Dec 2, 2026, 1:51:39 PM IST
-INSERT INTO t_alter_column values('ad_printgraph','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printgraph','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 1:51:39 PM IST
@@ -703,7 +703,20 @@ ALTER TABLE AD_PrintHeaderFooter ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintHeaderFooter ADD CONSTRAINT EntityType_ADPrintHeaderFooter FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintHeaderFooter SET EntityType = CASE WHEN AD_PrintHeaderFooter_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintHeaderFooter SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintHeaderFooter_ID<1000000 OR AD_PrintHeaderFooter_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+
+
+-- Dec 2, 2026, 1:55:40 PM IST
+UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 13:55:40','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217708
+;
+
+-- Dec 2, 2026, 1:55:42 PM IST
+INSERT INTO t_alter_column values('ad_printheaderfooter','EntityType','VARCHAR(40)',null,'U',null)
+;
+
+-- Dec 2, 2026, 1:55:42 PM IST
+INSERT INTO t_alter_column values('ad_printheaderfooter','EntityType',null,'NOT NULL',null,null)
+;
 
 -- Dec 2, 2026, 1:56:30 PM IST
 INSERT INTO AD_Field (AD_Field_ID,Name,Description,Help,AD_Tab_ID,AD_Column_ID,IsDisplayed,DisplayLength,SeqNo,SortNo,IsSameLine,IsHeading,IsFieldOnly,IsEncrypted,AD_Client_ID,AD_Org_ID,IsActive,Created,CreatedBy,Updated,UpdatedBy,IsReadOnly,IsCentrallyMaintained,EntityType,AD_Field_UU,IsDisplayedGrid,SeqNoGrid,XPosition,ColumnSpan,NumLines,IsQuickEntry,IsDefaultFocus,IsAdvancedField,IsQuickForm,IsDisableZoomAcross) VALUES (209267,'Entity Type','Dictionary Entity Type; Determines ownership and synchronization','The Entity Types "Dictionary", "iDempiere" and "Application" might be automatically synchronized and customizations deleted or overwritten.  
@@ -743,14 +756,14 @@ ALTER TABLE AD_PrintLabel ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintLabel ADD CONSTRAINT EntityType_ADPrintLabel FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintLabel SET EntityType = CASE WHEN AD_PrintLabel_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintLabel SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintLabel_ID<1000000 OR AD_PrintLabel_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 2:41:54 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 14:41:54','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217709
 ;
 
 -- Dec 2, 2026, 2:41:57 PM IST
-INSERT INTO t_alter_column values('ad_printlabel','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printlabel','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 2:41:58 PM IST
@@ -827,14 +840,14 @@ ALTER TABLE AD_PrintLabelLine ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintLabelLine ADD CONSTRAINT EntityType_ADPrintLabelLine FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintLabelLine SET EntityType = CASE WHEN AD_PrintLabelLine_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintLabelLine SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintLabelLine_ID<1000000 OR AD_PrintLabelLine_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 2:45:42 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 14:45:42','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217710
 ;
 
 -- Dec 2, 2026, 2:45:45 PM IST
-INSERT INTO t_alter_column values('ad_printlabelline','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printlabelline','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 2:45:45 PM IST
@@ -907,14 +920,14 @@ ALTER TABLE AD_PrintPaper ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintPaper ADD CONSTRAINT EntityType_ADPrintPaper FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintPaper SET EntityType = CASE WHEN AD_PrintPaper_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintPaper SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintPaper_ID<1000000 OR AD_PrintPaper_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 2:50:14 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 14:50:14','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217711
 ;
 
 -- Dec 2, 2026, 2:50:16 PM IST
-INSERT INTO t_alter_column values('ad_printpaper','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printpaper','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 2:50:16 PM IST
@@ -999,14 +1012,14 @@ ALTER TABLE AD_PrintTableFormat ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_PrintTableFormat ADD CONSTRAINT EntityType_ADPrintTableFormat FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_PrintTableFormat SET EntityType = CASE WHEN AD_PrintTableFormat_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_PrintTableFormat SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_PrintTableFormat_ID<1000000 OR AD_PrintTableFormat_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 3:05:42 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:05:42','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217712
 ;
 
 -- Dec 2, 2026, 3:05:43 PM IST
-INSERT INTO t_alter_column values('ad_printtableformat','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_printtableformat','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:05:43 PM IST
@@ -1133,14 +1146,14 @@ ALTER TABLE AD_CtxHelp ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_CtxHelp ADD CONSTRAINT EntityType_ADCtxHelp FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_CtxHelp SET EntityType = CASE WHEN AD_CtxHelp_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_CtxHelp SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_CtxHelp_ID<1000000 OR AD_CtxHelp_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 3:12:39 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:12:39','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217713
 ;
 
 -- Dec 2, 2026, 3:12:41 PM IST
-INSERT INTO t_alter_column values('ad_ctxhelp','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_ctxhelp','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:12:41 PM IST
@@ -1185,14 +1198,14 @@ ALTER TABLE AD_CtxHelpMsg ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_CtxHelpMsg ADD CONSTRAINT EntityType_ADCtxHelpMsg FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_CtxHelpMsg SET EntityType = CASE WHEN AD_CtxHelpMsg_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_CtxHelpMsg SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_CtxHelpMsg_ID<1000000 OR AD_CtxHelpMsg_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 3:15:52 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:15:52','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217714
 ;
 
 -- Dec 2, 2026, 3:15:53 PM IST
-INSERT INTO t_alter_column values('ad_ctxhelpmsg','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_ctxhelpmsg','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:15:53 PM IST
@@ -1233,14 +1246,14 @@ ALTER TABLE AD_ReportView_Col ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_ReportView_Col ADD CONSTRAINT EntityType_ADReportViewCol FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_ReportView_Col SET EntityType = CASE WHEN AD_ReportView_Col_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_ReportView_Col SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_ReportView_Col_ID<1000000 OR AD_ReportView_Col_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 3:18:54 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:18:54','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217715
 ;
 
 -- Dec 2, 2026, 3:18:56 PM IST
-INSERT INTO t_alter_column values('ad_reportview_col','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_reportview_col','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:18:56 PM IST
@@ -1301,13 +1314,13 @@ ALTER TABLE AD_TableAttribute ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_TableAttribute ADD CONSTRAINT EntityType_ADTableAttribute FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_TableAttribute SET EntityType = CASE WHEN AD_TableAttribute_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_TableAttribute SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_TableAttribute_ID<1000000 OR AD_TableAttribute_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 -- Dec 2, 2026, 3:33:49 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:33:49','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217717
 ;
 
 -- Dec 2, 2026, 3:33:50 PM IST
-INSERT INTO t_alter_column values('ad_tableattribute','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_tableattribute','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:33:50 PM IST
@@ -1376,14 +1389,14 @@ ALTER TABLE AD_TableAttributeSet ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_TableAttributeSet ADD CONSTRAINT EntityType_ADTableAttributeSet FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_TableAttributeSet SET EntityType = CASE WHEN AD_TableAttributeSet_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_TableAttributeSet SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_TableAttributeSet_ID<1000000 OR AD_TableAttributeSet_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 3:45:49 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 15:45:49','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217718
 ;
 
 -- Dec 2, 2026, 3:45:50 PM IST
-INSERT INTO t_alter_column values('ad_tableattributeset','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_tableattributeset','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 3:45:51 PM IST
@@ -1421,7 +1434,7 @@ ALTER TABLE AD_AlertProcessor ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_AlertProcessor ADD CONSTRAINT EntityType_ADAlertProcessor FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_AlertProcessor SET EntityType = CASE WHEN AD_AlertProcessor_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_AlertProcessor SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_AlertProcessor_ID<1000000 OR AD_AlertProcessor_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 
 -- Dec 2, 2026, 5:13:34 PM IST
@@ -1429,7 +1442,7 @@ UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:13:34',
 ;
 
 -- Dec 2, 2026, 5:13:36 PM IST
-INSERT INTO t_alter_column values('ad_alertprocessor','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_alertprocessor','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:13:36 PM IST
@@ -1474,40 +1487,32 @@ INSERT INTO AD_Column (AD_Column_ID,Version,Name,Description,Help,AD_Table_ID,Co
 For customizations, copy the entity and select "User"!',593,'EntityType','@SQL=SELECT CASE WHEN ''@P|AdempiereSys:N@''=''Y'' THEN ''D'' ELSE get_sysconfig(''DEFAULT_ENTITYTYPE'',''U'',0,0) END FROM Dual',40,'N','N','N','N','N',0,'N',18,389,0,0,'Y',TO_TIMESTAMP('2026-12-02 17:22:00','YYYY-MM-DD HH24:MI:SS'),100,TO_TIMESTAMP('2026-12-02 17:22:00','YYYY-MM-DD HH24:MI:SS'),100,1682,'Y','N','@EntityType@=D & @AD_AlertRule_ID@>0','D','N','N','N','Y','bd2f66ce-c25a-41ef-9eec-5271cb75bd84','Y',0,'N','N','N','N','N','N')
 ;
 
-UPDATE AD_AlertRule SET EntityType = CASE WHEN AD_AlertRule_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
-
--- Dec 2, 2026, 5:22:45 PM IST
-ALTER TABLE AD_AlertRule ADD COLUMN EntityType VARCHAR(40) NOT NULL
-;
-
--- Dec 2, 2026, 5:22:43 PM IST
-UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:22:43','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217721
-;
-
 -- Dec 2, 2026, 5:22:45 PM IST
 UPDATE AD_Column SET FKConstraintName='EntityType_ADAlertRule', FKConstraintType='N',Updated=TO_TIMESTAMP('2026-12-02 17:22:45','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217721
+;
+
+-- Dec 2, 2026, 5:22:45 PM IST
+ALTER TABLE AD_AlertRule ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL 
 ;
 
 -- Dec 2, 2026, 5:23:17 PM IST
 ALTER TABLE AD_AlertRule ADD CONSTRAINT EntityType_ADAlertRule FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
+
+UPDATE AD_AlertRule SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_AlertRule_ID<1000000 OR AD_AlertRule_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+
+
 -- Dec 2, 2026, 5:23:30 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:23:30','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217721
 ;
 
 -- Dec 2, 2026, 5:23:31 PM IST
-INSERT INTO t_alter_column values('ad_alertrule','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_alertrule','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:23:31 PM IST
 INSERT INTO t_alter_column values('ad_alertrule','EntityType',null,'NOT NULL',null,null)
-;
-
--- Dec 2, 2026, 5:26:15 PM IST
-INSERT INTO AD_Field (AD_Field_ID,Name,Description,Help,AD_Tab_ID,AD_Column_ID,IsDisplayed,DisplayLength,SeqNo,SortNo,IsSameLine,IsHeading,IsFieldOnly,IsEncrypted,AD_Client_ID,AD_Org_ID,IsActive,Created,CreatedBy,Updated,UpdatedBy,IsReadOnly,IsCentrallyMaintained,EntityType,AD_Field_UU,IsDisplayedGrid,SeqNoGrid,XPosition,ColumnSpan,NumLines,IsQuickEntry,IsDefaultFocus,IsAdvancedField,IsQuickForm,IsDisableZoomAcross) VALUES (209278,'Entity Type','Dictionary Entity Type; Determines ownership and synchronization','The Entity Types "Dictionary", "iDempiere" and "Application" might be automatically synchronized and customizations deleted or overwritten.  
-
-For customizations, copy the entity and select "User"!',631,217720,'Y',0,120,0,'N','N','N','N',0,0,'Y',TO_TIMESTAMP('2026-12-02 17:26:14','YYYY-MM-DD HH24:MI:SS'),100,TO_TIMESTAMP('2026-12-02 17:26:14','YYYY-MM-DD HH24:MI:SS'),100,'N','Y','D','64afc2cf-16ef-4de7-8787-b2c6cb2ea8dc','Y',130,1,2,1,'N','N','N','N','N')
 ;
 
 -- Dec 2, 2026, 5:27:40 PM IST
@@ -1588,14 +1593,14 @@ ALTER TABLE AD_Attribute ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_Attribute ADD CONSTRAINT EntityType_ADAttribute FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_Attribute SET EntityType = CASE WHEN AD_Attribute_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_Attribute SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_Attribute_ID<1000000 OR AD_Attribute_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 5:30:30 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:30:30','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217722
 ;
 
 -- Dec 2, 2026, 5:30:31 PM IST
-INSERT INTO t_alter_column values('ad_attribute','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_attribute','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:30:31 PM IST
@@ -1622,14 +1627,14 @@ ALTER TABLE AD_HouseKeeping ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_HouseKeeping ADD CONSTRAINT EntityType_ADHouseKeeping FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_HouseKeeping SET EntityType = CASE WHEN AD_HouseKeeping_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_HouseKeeping SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_HouseKeeping_ID<1000000 OR AD_HouseKeeping_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 5:34:14 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:34:14','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217723
 ;
 
 -- Dec 2, 2026, 5:34:15 PM IST
-INSERT INTO t_alter_column values('ad_housekeeping','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_housekeeping','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:34:15 PM IST
@@ -1718,14 +1723,14 @@ ALTER TABLE AD_ImpFormat ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_ImpFormat ADD CONSTRAINT EntityType_ADImpFormat FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_ImpFormat SET EntityType = CASE WHEN AD_ImpFormat_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_ImpFormat SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_ImpFormat_ID<1000000 OR AD_ImpFormat_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 5:36:34 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:36:34','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217724
 ;
 
 -- Dec 2, 2026, 5:36:35 PM IST
-INSERT INTO t_alter_column values('ad_impformat','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_impformat','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:36:35 PM IST
@@ -1782,7 +1787,7 @@ ALTER TABLE AD_ImportTemplate ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_ImportTemplate ADD CONSTRAINT EntityType_ADImportTemplate FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_ImportTemplate SET EntityType = CASE WHEN AD_ImportTemplate_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_ImportTemplate SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_ImportTemplate_ID<1000000 OR AD_ImportTemplate_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 
 -- Dec 2, 2026, 5:39:41 PM IST
@@ -1790,7 +1795,7 @@ UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:39:41',
 ;
 
 -- Dec 2, 2026, 5:39:42 PM IST
-INSERT INTO t_alter_column values('ad_importtemplate','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_importtemplate','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:39:42 PM IST
@@ -1831,14 +1836,14 @@ ALTER TABLE AD_Schedule ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_Schedule ADD CONSTRAINT EntityType_ADSchedule FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_Schedule SET EntityType = CASE WHEN AD_Schedule_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_Schedule SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_Schedule_ID<1000000 OR AD_Schedule_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 5:42:42 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:42:42','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217726
 ;
 
 -- Dec 2, 2026, 5:42:43 PM IST
-INSERT INTO t_alter_column values('ad_schedule','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_schedule','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:42:43 PM IST
@@ -1877,7 +1882,7 @@ ALTER TABLE AD_Scheduler ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_Scheduler ADD CONSTRAINT EntityType_ADScheduler FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_Scheduler SET EntityType = CASE WHEN AD_Scheduler_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_Scheduler SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_Scheduler_ID<1000000 OR AD_Scheduler_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 
 -- Dec 2, 2026, 5:45:01 PM IST
@@ -1885,7 +1890,7 @@ UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:45:01',
 ;
 
 -- Dec 2, 2026, 5:45:03 PM IST
-INSERT INTO t_alter_column values('ad_scheduler','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_scheduler','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:45:03 PM IST
@@ -1975,7 +1980,7 @@ ALTER TABLE AD_Sequence ADD CONSTRAINT EntityType_ADSequence FOREIGN KEY (Entity
 ;
 
 
-UPDATE AD_Sequence SET EntityType = CASE WHEN AD_Sequence_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_Sequence SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_Sequence_ID<1000000 OR AD_Sequence_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 
 -- Dec 2, 2026, 5:47:53 PM IST
@@ -1983,7 +1988,7 @@ UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:47:53',
 ;
 
 -- Dec 2, 2026, 5:47:54 PM IST
-INSERT INTO t_alter_column values('ad_sequence','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_sequence','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:47:54 PM IST
@@ -2084,14 +2089,14 @@ ALTER TABLE AD_UserQuery ADD COLUMN EntityType VARCHAR(40) DEFAULT NULL
 ALTER TABLE AD_UserQuery ADD CONSTRAINT EntityType_ADUserQuery FOREIGN KEY (EntityType) REFERENCES ad_entitytype(entitytype) DEFERRABLE INITIALLY DEFERRED
 ;
 
-UPDATE AD_UserQuery SET EntityType = CASE WHEN AD_UserQuery_ID < 1000000 THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
+UPDATE AD_UserQuery SET EntityType = CASE WHEN AD_Client_ID=0 AND (AD_UserQuery_ID<1000000 OR AD_UserQuery_ID>=2000000) THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END;
 
 -- Dec 2, 2026, 5:49:59 PM IST
 UPDATE AD_Column SET IsMandatory='Y',Updated=TO_TIMESTAMP('2026-12-02 17:49:59','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Column_ID=217729
 ;
 
 -- Dec 2, 2026, 5:50:00 PM IST
-INSERT INTO t_alter_column values('ad_userquery','EntityType','VARCHAR(40)',null,null,null)
+INSERT INTO t_alter_column values('ad_userquery','EntityType','VARCHAR(40)',null,'U',null)
 ;
 
 -- Dec 2, 2026, 5:50:00 PM IST
