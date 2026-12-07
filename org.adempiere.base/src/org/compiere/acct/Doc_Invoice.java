@@ -85,7 +85,7 @@ public class Doc_Invoice extends Doc
 	protected DocTax[]        m_taxes = null;
 	/** Contained Optional Tax Lines Distributed to Line Item */
 	@SuppressWarnings("unused")
-	private DocTax[]        m_addToLineTaxes = null;
+	protected DocTax[]        m_addToLineTaxes = null;
 	/** Currency Precision				*/
 	protected int				m_precision = -1;
 	/** All lines are Service			*/

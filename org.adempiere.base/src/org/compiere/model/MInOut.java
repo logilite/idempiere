@@ -3744,7 +3744,7 @@ public class MInOut extends X_M_InOut implements DocAction, IDocsPostProcess
 	 * @param reversalDate reversal date - null when it is not a reversal
 	 * @return false when there is insufficient stock coverage
 	 */
-	private boolean stockCoverageCheckForBackDateTrx(Timestamp reversalDate)
+	protected boolean stockCoverageCheckForBackDateTrx(Timestamp reversalDate)
 	{
 		MClientInfo info = MClientInfo.get(getCtx(), getAD_Client_ID(), get_TrxName()); 
 		MAcctSchema as = info.getMAcctSchema1();
@@ -3898,7 +3898,7 @@ public class MInOut extends X_M_InOut implements DocAction, IDocsPostProcess
 	 * @param reversalDate reversal date - null when it is not a reversal
 	 * @return false when failed the period closed check
 	 */
-	private boolean periodClosedCheckForBackDateTrx(Timestamp reversalDate)
+	protected boolean periodClosedCheckForBackDateTrx(Timestamp reversalDate)
 	{
 		MClientInfo info = MClientInfo.get(getCtx(), getAD_Client_ID(), get_TrxName()); 
 		MAcctSchema as = info.getMAcctSchema1();

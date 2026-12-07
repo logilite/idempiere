@@ -3706,7 +3706,7 @@ public class MInvoice extends X_C_Invoice implements DocAction, IDocsPostProcess
 	/**
 	 * Allocate Invoice for Completed Unallocated Pre-payments
 	 */
-	private boolean allocateFromOrder() {
+	protected boolean allocateFromOrder() {
 		// Get Set Of OrderIds from Lines
 		HashSet<Integer> orderIDSet = new HashSet<>();
 
@@ -3760,7 +3760,7 @@ public class MInvoice extends X_C_Invoice implements DocAction, IDocsPostProcess
 	 * @param reversalDate reversal date - null when it is not a reversal
 	 * @return false when failed the period closed check
 	 */
-	private boolean periodClosedCheckForBackDateTrx(Timestamp reversalDate)
+	protected boolean periodClosedCheckForBackDateTrx(Timestamp reversalDate)
 	{
 		MClientInfo info = MClientInfo.get(getCtx(), getAD_Client_ID(), get_TrxName()); 
 		MAcctSchema as = info.getMAcctSchema1();
@@ -3862,7 +3862,7 @@ public class MInvoice extends X_C_Invoice implements DocAction, IDocsPostProcess
 		return true;
 	}
 
-	private String updateProjectInvoiceAmt(boolean negateAmt) {
+	protected String updateProjectInvoiceAmt(boolean negateAmt) {
 		
 		if (isSOTrx() && getC_Project_ID() != 0) {
 			

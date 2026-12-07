@@ -87,23 +87,23 @@ public class FinReport extends SvrProcess
 	/** Hierarchy						*/
 	protected int					p_PA_Hierarchy_ID = 0;
 	/** Optional report cube			*/
-	private int 				p_PA_ReportCube_ID = 0;
+	protected int 				p_PA_ReportCube_ID = 0;
 	/** BPartner Employee Parameter */
-	private int					p_C_Employee_ID				= 0;
+	protected int					p_C_Employee_ID				= 0;
 	/** Charge Parameter */
-	private int					p_C_Charge_ID				= 0;
+	protected int					p_C_Charge_ID				= 0;
 	/** Cost Center Parameter */
-	private int					p_C_CostCenter_ID			= 0;
+	protected int					p_C_CostCenter_ID			= 0;
 	/** Department Parameter */
-	private int					p_C_Department_ID			= 0;
+	protected int					p_C_Department_ID			= 0;
 	/** Warehouse Parameter */
-	private int					p_M_Warehouse_ID			= 0;
+	protected int					p_M_Warehouse_ID			= 0;
 	/** Asset Parameter */
-	private int					p_A_Asset_ID				= 0;
+	protected int					p_A_Asset_ID				= 0;
 	/** Attribute Set Instance Parameter */
-	private int					p_M_AttributeSetInstance_ID	= 0;
+	protected int					p_M_AttributeSetInstance_ID	= 0;
 	/** Bank Account Parameter */
-	private int					p_C_BankAccount_ID			= 0;
+	protected int					p_C_BankAccount_ID			= 0;
 	/** Exclude Adjustment Period		*/
 	protected String				p_AdjPeriodToExclude = "";
 
@@ -447,7 +447,7 @@ public class FinReport extends SvrProcess
 	 *   3. Delete Level-0 summary rows when the underlying Level-1 / Level-2 detail exists.
 	 *   4. Clear all dynamic column values for Level-0 rows when Level-3 data exists.
 	 */
-	private void clearParentTotalsForDimensionLines( )
+	protected void clearParentTotalsForDimensionLines( )
 	{
 		// Build dynamic column list (Col_0 … Col_n) for UPDATE statements
 		StringBuilder setClause = new StringBuilder();
@@ -2266,7 +2266,7 @@ public class FinReport extends SvrProcess
 	/**
 	 * Update result with multiplier and rounding factor
 	 */
-	private void scaleResults() {
+	protected void scaleResults() {
 
 		for (int column = 0; column < m_columns.length; column++) {
 			BigDecimal multiplier = (BigDecimal) m_columns[column].get_Value(MReportColumn.COLUMNNAME_Multiplier);

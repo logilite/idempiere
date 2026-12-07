@@ -587,7 +587,7 @@ public class Doc_Inventory extends Doc
 	 * @param line
 	 * @return true if line is for reversal
 	 */
-	private boolean isReversal(DocLine line) {
+	protected boolean isReversal(DocLine line) {
 		return m_Reversal_ID !=0 && line.getReversalLine_ID() != 0;
 	}
 
