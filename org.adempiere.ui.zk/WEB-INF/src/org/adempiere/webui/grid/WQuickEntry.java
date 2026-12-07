@@ -592,8 +592,10 @@ public class WQuickEntry extends AbstractWQuickEntry implements EventListener<Ev
 					// it will be called later with correct value
 					// see WLocationEditor firing twice ValueChangeEvent (first with null and then with value)
 				} else {
-					mTable.setValueAt(evt.getNewValue(), row, col);
-					// field.setValue(evt.getNewValue(), field.getGridTab().getTableModel().isInserting());
+					if (row >= 0)
+						mTable.setValueAt(evt.getNewValue(), row, col);
+					else
+						field.setValue(evt.getNewValue(), true);
 					gridTab.processFieldChange(field);
 				}
 	            // Refresh the list on dependent fields
@@ -628,7 +630,10 @@ public class WQuickEntry extends AbstractWQuickEntry implements EventListener<Ev
 			int row = gridTab.getCurrentRow();
 			int col = mTable.findColumn(columnName);
 			WEditor editor = quickEditors.get(idxf);
-			editor.setValue(mTable.getValueAt(row, col)); //In case a callout changed the value and it is not reflected in field yet
+			if (row >= 0)
+				editor.setValue(mTable.getValueAt(row, col)); //In case a callout changed the value and it is not reflected in field yet
+			else
+				editor.setValue(field.getValue());
 			editor.setReadWrite(field.isEditable(true));
 			editor.setVisible(field.isDisplayed(true));
 		}
