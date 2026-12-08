@@ -334,6 +334,15 @@ public class LayoutEngine implements Pageable, Printable, Doc
 		Env.setContext(m_printCtx, Page.CONTEXT_HEADER, Env.getHeader(m_printCtx, m_windowNo));
 		Env.setContext(m_printCtx, Env.LANGUAGE, m_format.getLanguage().getAD_Language());
 
+		log.log(Level.SEVERE, String.format(
+						"[LANG_TRACE] LayoutEngine.setPrintFormat | user=%d | win=%d | pf=%s(%d) | isChild=%s | formatLang=%s | printCtxLang=%s",
+						Env.getAD_User_ID(m_printCtx), m_windowNo,
+						format != null ? format.getName() : "null",
+						format != null ? format.get_ID() : 0,
+						String.valueOf(m_parentLayout != null),
+						(format != null && format.getLanguage() != null) ? format.getLanguage().getAD_Language() : "null",
+						Env.getContext(m_printCtx, Env.LANGUAGE)));
+
 		if (m_hasLayout && doLayout)
 			layout();			//	re-calculate
 	}	//	setPrintFormat
