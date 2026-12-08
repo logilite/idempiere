@@ -22,13 +22,16 @@ import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
 
+import org.adempiere.exceptions.AdempiereException;
 import org.adempiere.pipo2.AbstractElementHandler;
 import org.adempiere.pipo2.Element;
+import org.adempiere.pipo2.ElementHandler;
 import org.adempiere.pipo2.PIPOContext;
 import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_Form;
 import org.compiere.model.MForm;
 import org.compiere.model.X_AD_Form;
@@ -94,6 +97,14 @@ public class FormElementHandler extends AbstractElementHandler {
 			return;
 
 		X_AD_Form m_Form = new X_AD_Form (ctx.ctx, AD_Form_ID, null);
+		if (m_Form.getAD_CtxHelp_ID() > 0) {
+			try {
+				ElementHandler handler = ctx.packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(ctx.packOut,document,null,m_Form.getAD_CtxHelp_ID());
+			} catch (Exception e) {
+				throw new AdempiereException(e);
+			}
+		}
 
 		if (!isPackOutElement(ctx, m_Form))
 			return;

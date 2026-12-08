@@ -22,6 +22,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
@@ -38,10 +40,14 @@ import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PackoutItem;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
+import org.compiere.model.I_AD_AlertProcessor;
 import org.compiere.model.I_AD_Form;
+import org.compiere.model.I_AD_HouseKeeping;
 import org.compiere.model.I_AD_InfoWindow;
 import org.compiere.model.I_AD_Process;
 import org.compiere.model.I_AD_Role;
+import org.compiere.model.I_AD_Scheduler;
+import org.compiere.model.I_AD_Sequence;
 import org.compiere.model.I_AD_Window;
 import org.compiere.model.I_C_DocType;
 import org.compiere.model.MColumn;
@@ -63,6 +69,23 @@ import org.xml.sax.helpers.AttributesImpl;
  */
 public class GenericPOElementHandler extends AbstractElementHandler {
 
+	/**
+	 * Columns holding the run-time state of a record: counters, last and next run (IDEMPIERE-7236).<br/>
+	 * An existing record never takes them over from a 2Pack; they are exported only when mandatory,
+	 * so that a new record can be created.
+	 */
+	private static final Map<String, List<String>> RUNTIME_COLUMNS = new TreeMap<String, List<String>>(String.CASE_INSENSITIVE_ORDER);
+	static {
+		RUNTIME_COLUMNS.put(I_AD_AlertProcessor.Table_Name, List.of(I_AD_AlertProcessor.COLUMNNAME_DateLastRun,
+				I_AD_AlertProcessor.COLUMNNAME_DateNextRun, I_AD_AlertProcessor.COLUMNNAME_Processing));
+		RUNTIME_COLUMNS.put(I_AD_HouseKeeping.Table_Name, List.of(I_AD_HouseKeeping.COLUMNNAME_LastDeleted,
+				I_AD_HouseKeeping.COLUMNNAME_LastRun, I_AD_HouseKeeping.COLUMNNAME_Processing));
+		RUNTIME_COLUMNS.put(I_AD_Scheduler.Table_Name, List.of(I_AD_Scheduler.COLUMNNAME_DateLastRun,
+				I_AD_Scheduler.COLUMNNAME_DateNextRun, I_AD_Scheduler.COLUMNNAME_Processing));
+		RUNTIME_COLUMNS.put(I_AD_Sequence.Table_Name, List.of(I_AD_Sequence.COLUMNNAME_CurrentNext,
+				I_AD_Sequence.COLUMNNAME_CurrentNextSys));
+	}
+
 	protected String m_tableName;
 
 	public GenericPOElementHandler() {
@@ -82,6 +105,9 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 		}
 		PoFiller filler = new PoFiller(ctx, po, element, this);
 		List<String> excludes = defaultExcludeList(tableName);
+		//an existing record keeps its run-time state
+		if (!po.is_new())
+			excludes.addAll(getRuntimeColumns(tableName));
 		List<String> notfounds = filler.autoFill(excludes);
 		/* Verify if the table has entitytype and check dictionary maintenance */
 		int idxet = po.get_ColumnIndex("EntityType");
@@ -125,6 +151,32 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 	public void endElement(PIPOContext ctx, Element element) throws SAXException {
 	}
 
+	/**
+	 * @param tableName
+	 * @return columns holding the run-time state of a record of the table, empty if none
+	 */
+	public static List<String> getRuntimeColumns(String tableName) {
+		List<String> columns = RUNTIME_COLUMNS.get(tableName);
+		return columns != null ? columns : List.of();
+	}
+
+	/**
+	 * Columns not exported: the default list and the run-time state columns that are not mandatory
+	 * @param ctx
+	 * @param tableName
+	 * @return lower case column names
+	 */
+	protected List<String> exportExcludeList(PIPOContext ctx, String tableName) {
+		List<String> excludes = defaultExcludeList(tableName);
+		MTable table = MTable.get(ctx.ctx, tableName);
+		for (String columnName : getRuntimeColumns(tableName)) {
+			MColumn column = table.getColumn(columnName);
+			if (column != null && !column.isMandatory())
+				excludes.add(columnName.toLowerCase());
+		}
+		return excludes;
+	}
+
 	@SuppressWarnings("resource")
 	public void create(PIPOContext ctx, TransformerHandler document)
 			throws SAXException {
@@ -140,9 +192,10 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 		}
 		int tableId = Env.getContextAsInt(ctx.ctx, DataElementParameters.AD_TABLE_ID);
 		String tableName = MTable.getTableName(ctx.ctx, tableId);
-		List<String> excludes = defaultExcludeList(tableName);
-		boolean checkExcluded = ! sql.toLowerCase().startsWith("select *");				
-		try (Statement stmt = DB.createStatement();) {
+		List<String> excludes = exportExcludeList(ctx, tableName);
+		boolean hasSelectedColumnExclusions = !sql.toLowerCase().startsWith("select *");
+		boolean checkExcluded = hasSelectedColumnExclusions;
+		try (Statement stmt = DB.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, getTrxName(ctx));) {
 			sql = MRole.getDefault().addAccessSQL(sql, tableName, true, true);			
 			ResultSet rs = stmt.executeQuery(sql);
 			while (rs.next()) {
@@ -178,16 +231,27 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 					checkExcluded = false;
 				}
 
-				if (createElement) {
-					// 
-					if (po.get_KeyColumns() != null && po.get_KeyColumns().length == 1 && (po.get_ID() > 0 || po.get_UUID() != null)
-						&& ! IHandlerRegistry.TABLE_GENERIC_SINGLE_HANDLER.equals(ctx.packOut.getCurrentPackoutItem().getType())) {
-						ElementHandler handler = ctx.packOut.getHandler(po.get_TableName());
-						if (handler != null && !handler.getClass().equals(this.getClass()) ) {
+				boolean isSingleHandler = ctx.packOut.getCurrentPackoutItem() != null
+						&& IHandlerRegistry.TABLE_GENERIC_SINGLE_HANDLER.equals(ctx.packOut.getCurrentPackoutItem().getType());
+				if (po.get_KeyColumns() != null && po.get_KeyColumns().length == 1 && (po.get_ID() > 0 || po.get_UUID() != null)
+						&& !isSingleHandler) {
+					ElementHandler handler = ctx.packOut.getHandler(po.get_TableName());
+					if (handler != null && !handler.getClass().equals(this.getClass())
+							&& (createElement || handler instanceof ReferencingPOElementHandler)) {
+						if (handler instanceof ReferencingPOElementHandler && hasSelectedColumnExclusions && po.get_ID() > 0) {
+							((ReferencingPOElementHandler) handler).packOut(ctx.packOut, document, ctx.logDocument, po.get_ID(), excludes);
+						} else {
 							handler.packOut(ctx.packOut, document, ctx.logDocument, po.get_ID(), po.get_UUID());
-							createElement = false;
 						}
+						createElement = false;
 					}
+				}
+				if (createElement) {
+					//a record of a table without handler of its own is exported once (IDEMPIERE-7236)
+					if (components.length == 1 && po.get_KeyColumns().length == 1 && po.get_ID() > 0
+							&& !isSingleHandler
+							&& ctx.packOut.isExported(tableName + "_ID|" + po.get_ID()))
+						continue;
 					if (createElement) {
 						verifyPackOutRequirement(po);
 						addTypeName(atts, "table");
@@ -240,7 +304,7 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 		ResultSet rs = null;
 		try {
 			sql = MRole.getDefault().addAccessSQL(sql, mainTable, true, true);
-			pstmt = DB.prepareStatement(sql, null);
+			pstmt = DB.prepareStatement(sql, getTrxName(ctx));
 			if (table.isUUIDKeyTable())
 				pstmt.setString(1, parent.get_UUID());
 			else
@@ -269,9 +333,15 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 						}
 					}
 
+					//a record of a table without handler of its own is exported once (IDEMPIERE-7236)
+					boolean alreadyExported = createElement && po.get_KeyColumns() != null && po.get_KeyColumns().length == 1
+							&& po.get_ID() > 0 && ctx.packOut.isExported(mainTable + "_ID|" + po.get_ID());
+					if (alreadyExported)
+						createElement = false;
+
 					if (createElement) {
 						verifyPackOutRequirement(po);
-						List<String> excludes = defaultExcludeList(mainTable);
+						List<String> excludes = exportExcludeList(ctx, mainTable);
 						addTypeName(atts, "table");
 						document.startElement("", "", mainTable, atts);
 						PoExporter filler = new PoExporter(ctx, document, po);
@@ -284,7 +354,8 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 						}
 					}
 					
-					packoutTableAttibute(document, po, ctx.packOut);
+					if (!alreadyExported)
+						packoutTableAttibute(document, po, ctx.packOut);
 				}
 				for (int i=1; i<tables.length; i++) {
 					if (tables[i].startsWith("+")) {

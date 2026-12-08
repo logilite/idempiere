@@ -25,11 +25,13 @@ import javax.xml.transform.sax.TransformerHandler;
 import org.adempiere.exceptions.AdempiereException;
 import org.adempiere.pipo2.AbstractElementHandler;
 import org.adempiere.pipo2.Element;
+import org.adempiere.pipo2.ElementHandler;
 import org.adempiere.pipo2.PIPOContext;
 import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_Workflow;
 import org.compiere.model.Query;
 import org.compiere.model.X_AD_Package_Exp_Detail;
@@ -157,6 +159,14 @@ public class WorkflowElementHandler extends AbstractElementHandler {
 		AttributesImpl atts = new AttributesImpl();
 
 		MWorkflow m_Workflow = MWorkflow.get(ctx.ctx, AD_Workflow_ID);
+		if (m_Workflow != null && m_Workflow.getAD_CtxHelp_ID() > 0) {
+			try {
+				ElementHandler handler = packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(packOut,document,null,m_Workflow.getAD_CtxHelp_ID());
+			} catch (Exception e) {
+				throw new AdempiereException(e);
+			}
+		}
 		boolean createElement = isPackOutElement(ctx, m_Workflow);
 		if (createElement) {
 			atts.addAttribute("", "", "type", "CDATA", "object");
