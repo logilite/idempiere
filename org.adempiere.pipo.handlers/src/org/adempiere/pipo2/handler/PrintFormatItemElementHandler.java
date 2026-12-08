@@ -29,6 +29,9 @@ import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_PrintColor;
+import org.compiere.model.I_AD_PrintFont;
+import org.compiere.model.I_AD_PrintFormat;
 import org.compiere.model.I_AD_PrintFormatItem;
 import org.compiere.model.X_AD_Package_Imp_Detail;
 import org.compiere.model.X_AD_PrintFormatItem;
@@ -43,8 +46,14 @@ public class PrintFormatItemElementHandler extends AbstractElementHandler {
 
 		List<String> excludes = defaultExcludeList(X_AD_PrintFormatItem.Table_Name);
 
-		if (isParentDefer(element, I_AD_PrintFormatItem.Table_Name)) {
+		if (isParentDefer(element, I_AD_PrintFormat.Table_Name)) {
 			element.defer = true;
+			return;
+		}
+
+		//a record of a dictionary entity type is imported only when the dictionary is updated (IDEMPIERE-7236)
+		if (!isProcessElement(ctx.ctx, getStringValue(element, "EntityType"))) {
+			element.skip = true;
 			return;
 		}
 
@@ -93,8 +102,11 @@ public class PrintFormatItemElementHandler extends AbstractElementHandler {
 		if (ctx.packOut.isExported(X_AD_PrintFormatItem.COLUMNNAME_AD_PrintFormatItem_ID+"|"+AD_PrintFormatItem_ID))
 			return;
 
-		X_AD_PrintFormatItem m_PrintFormatItem = new X_AD_PrintFormatItem(ctx.ctx,
-				AD_PrintFormatItem_ID, null);
+		X_AD_PrintFormatItem m_PrintFormatItem = new X_AD_PrintFormatItem(ctx.ctx, AD_PrintFormatItem_ID, null);
+		if (m_PrintFormatItem.getAD_PrintColor_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintColor.Table_Name, m_PrintFormatItem.getAD_PrintColor_ID());
+		if (m_PrintFormatItem.getAD_PrintFont_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintFont.Table_Name, m_PrintFormatItem.getAD_PrintFont_ID());
 
 		if (!isPackOutElement(ctx, m_PrintFormatItem))
 			return;

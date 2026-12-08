@@ -33,8 +33,14 @@ import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_PrintColor;
+import org.compiere.model.I_AD_PrintFont;
 import org.compiere.model.I_AD_PrintFormat;
+import org.compiere.model.I_AD_PrintGraph;
+import org.compiere.model.I_AD_PrintHeaderFooter;
 import org.compiere.model.I_AD_PrintPaper;
+import org.compiere.model.I_AD_PrintTableFormat;
+import org.compiere.model.I_AD_Process;
 import org.compiere.model.I_AD_Table;
 import org.compiere.model.X_AD_Package_Exp_Detail;
 import org.compiere.model.X_AD_Package_Imp_Detail;
@@ -53,6 +59,12 @@ public class PrintFormatElementHandler extends AbstractElementHandler {
 	public void startElement(PIPOContext ctx, Element element)
 			throws SAXException {
 		
+		//a record of a dictionary entity type is imported only when the dictionary is updated (IDEMPIERE-7236)
+		if (!isProcessElement(ctx.ctx, getStringValue(element, "EntityType"))) {
+			element.skip = true;
+			return;
+		}
+
 		X_AD_PrintFormat mPrintFormat = findPO(ctx, element);
 		if (mPrintFormat == null) {
 			mPrintFormat = new X_AD_PrintFormat(ctx.ctx, 0, getTrxName(ctx));
@@ -120,7 +132,18 @@ public class PrintFormatElementHandler extends AbstractElementHandler {
 				throw new SAXException(e);
 			}
 		}
-		
+
+		if (m_Printformat.getAD_PrintColor_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintColor.Table_Name, m_Printformat.getAD_PrintColor_ID());
+		if (m_Printformat.getAD_PrintFont_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintFont.Table_Name, m_Printformat.getAD_PrintFont_ID());
+		if (m_Printformat.getAD_PrintTableFormat_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintTableFormat.Table_Name, m_Printformat.getAD_PrintTableFormat_ID());
+		if (m_Printformat.getAD_PrintHeaderFooter_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintHeaderFooter.Table_Name, m_Printformat.getAD_PrintHeaderFooter_ID());
+		if (m_Printformat.getJasperProcess_ID() > 0)
+			ReferencingPOElementHandler.packOut(ctx, document, I_AD_Process.Table_Name, m_Printformat.getJasperProcess_ID());
+
 		boolean createElement = isPackOutElement(ctx, m_Printformat);
 
 		int size = m_Printformat.getItemCount();
@@ -170,6 +193,12 @@ public class PrintFormatElementHandler extends AbstractElementHandler {
 
 		if (createElement) {
 			document.endElement("", "", X_AD_PrintFormat.Table_Name);
+		}
+
+		for (int i = 0; i < size; i++) {
+			MPrintFormatItem item = m_Printformat.getItem(i);
+			if (item.getAD_PrintGraph_ID() > 0)
+				ReferencingPOElementHandler.packOut(ctx, document, I_AD_PrintGraph.Table_Name, item.getAD_PrintGraph_ID());
 		}
 	}
 

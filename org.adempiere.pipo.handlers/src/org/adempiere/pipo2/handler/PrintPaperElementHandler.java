@@ -42,6 +42,12 @@ public class PrintPaperElementHandler extends AbstractElementHandler {
 		
 		List<String> excludes = defaultExcludeList(X_AD_PrintPaper.Table_Name);
 		
+		//a record of a dictionary entity type is imported only when the dictionary is updated (IDEMPIERE-7236)
+		if (!isProcessElement(ctx.ctx, getStringValue(element, "EntityType"))) {
+			element.skip = true;
+			return;
+		}
+
 		X_AD_PrintPaper printPaper = findPO(ctx, element);
 
 		if (printPaper == null) {
@@ -97,6 +103,7 @@ public class PrintPaperElementHandler extends AbstractElementHandler {
 		addTypeName(atts, "table");
 		document.startElement("", "", I_AD_PrintPaper.Table_Name, atts);
 		createPrintPaperBinding(ctx, document, printPaper);
+		packoutTableAttibute(document, printPaper, ctx.packOut);
 		document.endElement("", "", I_AD_PrintPaper.Table_Name);
 	}
 

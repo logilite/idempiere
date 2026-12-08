@@ -145,6 +145,50 @@
             id="AD_PrintPaper">
       </handler>
       <handler
+            class="org.adempiere.pipo2.handler.PrintTableFormatElementHandler"
+            id="AD_PrintTableFormat">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.PrintFormElementHandler"
+            id="AD_PrintForm">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.PrintGraphElementHandler"
+            id="AD_PrintGraph">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.PrintLabelElementHandler"
+            id="AD_PrintLabel">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.PrintLabelLineElementHandler"
+            id="AD_PrintLabelLine">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.CtxHelpElementHandler"
+            id="AD_CtxHelp">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.CtxHelpMsgElementHandler"
+            id="AD_CtxHelpMsg">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.AlertProcessorElementHandler"
+            id="AD_AlertProcessor">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.SchedulerElementHandler"
+            id="AD_Scheduler">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.ImportTemplateElementHandler"
+            id="AD_ImportTemplate">
+      </handler>
+      <handler
+            class="org.adempiere.pipo2.handler.UserQueryElementHandler"
+            id="AD_UserQuery">
+      </handler>
+      <handler
             class="org.adempiere.pipo2.handler.SQLStatementElementHandler"
             id="SQLStatement">
       </handler>

@@ -22,13 +22,16 @@ import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
 
+import org.adempiere.exceptions.AdempiereException;
 import org.adempiere.pipo2.AbstractElementHandler;
 import org.adempiere.pipo2.Element;
+import org.adempiere.pipo2.ElementHandler;
 import org.adempiere.pipo2.PIPOContext;
 import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_Task;
 import org.compiere.model.MTask;
 import org.compiere.model.X_AD_Package_Imp_Detail;
@@ -95,6 +98,14 @@ public class TaskElementHandler extends AbstractElementHandler {
 			return;
 
 		X_AD_Task m_Task = new X_AD_Task(ctx.ctx, AD_Task_ID, null);
+		if (m_Task.getAD_CtxHelp_ID() > 0) {
+			try {
+				ElementHandler handler = ctx.packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(ctx.packOut,document,null,m_Task.getAD_CtxHelp_ID());
+			} catch (Exception e) {
+				throw new AdempiereException(e);
+			}
+		}
 		if (!isPackOutElement(ctx, m_Task))
 			return;
 		verifyPackOutRequirement(m_Task);

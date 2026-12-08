@@ -60,16 +60,25 @@ public class EntityTypeElementHandler extends AbstractElementHandler{
 	 * Dictionary tables exported first, in this order, from the highest to the lowest level element.
 	 * The handler of a higher level element exports the elements it depends on and its children
 	 * inside it and an element is never exported twice, so the original pack out structure
-	 * (Menu, Window, Tab, Field, ...) is kept. Other tables with an entity type follow.
+	 * (Menu, Window, Tab, Field, ...) is kept. Other tables with an entity type follow.<br/>
+	 * Tables without a handler that exports what they reference come after the tables they reference:
+	 * context help and the print building blocks (color, font, paper, table format, header / footer)
+	 * before the elements using them, print formats after the processes, windows and report views
+	 * they reference, schedules before alert processors and schedulers (IDEMPIERE-7236).
 	 */
 	private static final List<String> DICTIONARY_TABLE_ORDER = Arrays.asList(
+			"AD_CtxHelp", "AD_CtxHelpMsg",
+			"AD_PrintColor", "AD_PrintFont", "AD_PrintPaper", "AD_PrintTableFormat", "AD_PrintHeaderFooter",
 			"AD_Menu", "AD_Window", "AD_Tab","AD_Table","AD_Reference", "AD_Ref_List", "AD_Ref_Table", "AD_Val_Rule", "AD_Element", "AD_Column", "AD_Field", "AD_FieldGroup", "AD_ToolBarButton",
 			"AD_InfoWindow", "AD_InfoColumn", "AD_InfoProcess", "AD_InfoRelated",
-			 "AD_TableIndex", "AD_IndexColumn", "AD_ViewComponent", "AD_ViewColumn",
-			"AD_Process", "AD_Process_Para", "AD_ReportView", "AD_Form", "AD_Task",
+			"AD_TableIndex", "AD_IndexColumn", "AD_ViewComponent", "AD_ViewColumn",
+			"AD_Process", "AD_Process_Para", "AD_ReportView",
+			"AD_PrintFormat", "AD_PrintFormatItem", "AD_PrintGraph",
+			"AD_Form", "AD_Task",
 			"AD_Workflow", "AD_WF_Node", "AD_WF_NodeNext", "AD_WF_NextCondition", "AD_WF_Node_Para",
 			"AD_WF_Node_Var", "AD_WF_Responsible",
-			"AD_Message", "AD_SysConfig", "AD_Rule", "AD_ModelValidator");
+			"AD_Message", "AD_SysConfig", "AD_Rule", "AD_ModelValidator",
+			"AD_Schedule");
 	
 	@Override
 	public void startElement(PIPOContext ctx, Element element)

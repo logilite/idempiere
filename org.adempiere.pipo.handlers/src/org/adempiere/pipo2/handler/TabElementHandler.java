@@ -34,6 +34,7 @@ import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.DatabaseAccessException;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_Process;
 import org.compiere.model.I_AD_Tab;
 import org.compiere.model.I_AD_Window;
@@ -110,6 +111,14 @@ public class TabElementHandler extends AbstractElementHandler {
 			return;
 
 		X_AD_Tab m_Tab = new X_AD_Tab (ctx.ctx, AD_Tab_ID, getTrxName(ctx));
+		if (m_Tab.getAD_CtxHelp_ID() > 0) {
+			try {
+				ElementHandler handler = packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(packOut,document,null,m_Tab.getAD_CtxHelp_ID());
+			} catch (Exception e) {
+				throw new AdempiereException(e);
+			}
+		}
 		boolean createElement = isPackOutElement(ctx, m_Tab);
 		if (createElement) {
 			verifyPackOutRequirement(m_Tab);

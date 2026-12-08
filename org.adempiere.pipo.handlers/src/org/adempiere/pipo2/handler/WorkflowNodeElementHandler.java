@@ -22,13 +22,16 @@ import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
 
+import org.adempiere.exceptions.AdempiereException;
 import org.adempiere.pipo2.AbstractElementHandler;
 import org.adempiere.pipo2.Element;
+import org.adempiere.pipo2.ElementHandler;
 import org.adempiere.pipo2.PIPOContext;
 import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_WF_Node;
 import org.compiere.model.X_AD_Package_Imp_Detail;
 import org.compiere.model.X_AD_WF_Node;
@@ -109,6 +112,14 @@ public class WorkflowNodeElementHandler extends AbstractElementHandler {
 		AttributesImpl atts = new AttributesImpl();
 		MWFNode m_WF_Node = new MWFNode(ctx.ctx, AD_WF_Node_ID,
 				getTrxName(ctx));
+		if (m_WF_Node.getAD_CtxHelp_ID() > 0) {
+			try {
+				ElementHandler handler = ctx.packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(ctx.packOut,document,null,m_WF_Node.getAD_CtxHelp_ID());
+			} catch (Exception e) {
+				throw new AdempiereException(e);
+			}
+		}
 		if (!isPackOutElement(ctx, m_WF_Node))
 			return;
 		verifyPackOutRequirement(m_WF_Node);

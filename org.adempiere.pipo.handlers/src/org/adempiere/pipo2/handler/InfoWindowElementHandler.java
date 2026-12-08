@@ -39,6 +39,7 @@ import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
 import org.adempiere.pipo2.exception.POSaveFailedException;
+import org.compiere.model.I_AD_CtxHelp;
 import org.compiere.model.I_AD_InfoWindow;
 import org.compiere.model.I_AD_Process;
 import org.compiere.model.I_AD_Reference;
@@ -120,6 +121,10 @@ public class InfoWindowElementHandler extends AbstractElementHandler {
 			if (m_InfoWindow.getAD_Table_ID() > 0) {
 				ElementHandler handler = packOut.getHandler(I_AD_Table.Table_Name);
 				handler.packOut(packOut,document,null,m_InfoWindow.getAD_Table_ID());
+			}
+			if (m_InfoWindow.getAD_CtxHelp_ID() > 0) {
+				ElementHandler handler = packOut.getHandler(I_AD_CtxHelp.Table_Name);
+				handler.packOut(packOut,document,null,m_InfoWindow.getAD_CtxHelp_ID());
 			}
 
 			boolean createElement = isPackOutElement(ctx, m_InfoWindow);

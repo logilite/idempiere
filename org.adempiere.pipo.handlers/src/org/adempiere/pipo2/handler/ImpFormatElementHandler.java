@@ -51,6 +51,12 @@ public class ImpFormatElementHandler extends AbstractElementHandler {
 		
 		List<String> excludes = defaultExcludeList(X_AD_ImpFormat.Table_Name);
 
+		//a record of a dictionary entity type is imported only when the dictionary is updated (IDEMPIERE-7236)
+		if (!isProcessElement(ctx.ctx, getStringValue(element, "EntityType"))) {
+			element.skip = true;
+			return;
+		}
+
 		X_AD_ImpFormat mImpFormat = findPO(ctx, element);
 		if (mImpFormat == null) {
 			mImpFormat = new X_AD_ImpFormat(ctx.ctx, 0, getTrxName(ctx));
