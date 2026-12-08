@@ -70,6 +70,11 @@ import org.junit.jupiter.api.TestInfo;
  */
 public class PackReferencingHandlerTest extends AbstractTestCase {
 
+	private static final int PRINT_TABLE_FORMAT_ID = 100; // Default Report
+	private static final String PRINT_TABLE_FORMAT_UU = "0a34bdd9-8eec-480d-8583-21fda030a6a8";
+	private static final int SCHEDULER_ID = 100; // Delete Old Notes
+	private static final String SCHEDULER_UU = "777a868e-ee1a-4d7e-9ebd-5c104c484819";
+
 	/** all tests run as SuperUser / System Administrator in the System tenant */
 	@Override
 	protected LoginDetails newLoginDetails(TestInfo testInfo) {
@@ -81,31 +86,41 @@ public class PackReferencingHandlerTest extends AbstractTestCase {
 	@Test
 	public void testPrintTableFormatExportsFontsAndColorsFirst() throws Exception {
 		PO tableFormat = new Query(Env.getCtx(), I_AD_PrintTableFormat.Table_Name,
-				"AD_Client_ID=0 AND Hdr_PrintFont_ID IS NOT NULL AND Line_PrintColor_ID IS NOT NULL", getTrxName())
-			.setOrderBy(I_AD_PrintTableFormat.COLUMNNAME_AD_PrintTableFormat_ID).first();
-		assertNotNull(tableFormat, "No System print table format with header font and line color");
+				"AD_Client_ID=0 AND " + I_AD_PrintTableFormat.COLUMNNAME_AD_PrintTableFormat_ID + "=? AND "
+						+ I_AD_PrintTableFormat.COLUMNNAME_AD_PrintTableFormat_UU + "=?", getTrxName())
+			.setParameters(PRINT_TABLE_FORMAT_ID, PRINT_TABLE_FORMAT_UU).first();
+		assertNotNull(tableFormat, "Default System print table format not found");
+		int headerFontId = tableFormat.get_ValueAsInt(I_AD_PrintTableFormat.COLUMNNAME_Hdr_PrintFont_ID);
+		int headerBgColorId = tableFormat.get_ValueAsInt(I_AD_PrintTableFormat.COLUMNNAME_HdrTextBG_PrintColor_ID);
+		assertTrue(headerFontId > 0, "Print table format header font not set");
+		assertTrue(headerBgColorId > 0, "Print table format header background color not set");
 
 		//the record twice: it and what it references are exported once
 		String xml = export(dataItem(I_AD_PrintTableFormat.Table_Name, I_AD_PrintTableFormat.COLUMNNAME_AD_PrintTableFormat_ID, tableFormat.get_ID()),
 				dataItem(I_AD_PrintTableFormat.Table_Name, I_AD_PrintTableFormat.COLUMNNAME_AD_PrintTableFormat_ID, tableFormat.get_ID()));
 
 		int start = recordIndex(xml, I_AD_PrintTableFormat.Table_Name, tableFormat.get_UUID());
-		assertReferencedFirst(xml, start, I_AD_PrintFont.Table_Name, tableFormat.get_ValueAsInt(I_AD_PrintTableFormat.COLUMNNAME_Hdr_PrintFont_ID));
-		assertReferencedFirst(xml, start, I_AD_PrintColor.Table_Name, tableFormat.get_ValueAsInt(I_AD_PrintTableFormat.COLUMNNAME_Line_PrintColor_ID));
+		assertReferencedFirst(xml, start, I_AD_PrintFont.Table_Name, headerFontId);
+		assertReferencedFirst(xml, start, I_AD_PrintColor.Table_Name, headerBgColorId);
 	}
 
 	@Test
 	public void testSchedulerExportsReferencesFirstAndParametersInside() throws Exception {
 		PO scheduler = new Query(Env.getCtx(), I_AD_Scheduler.Table_Name,
-				"AD_Client_ID=0 AND EXISTS (SELECT 1 FROM AD_Scheduler_Para p WHERE p.AD_Scheduler_ID=AD_Scheduler.AD_Scheduler_ID)", getTrxName())
-			.setOrderBy(I_AD_Scheduler.COLUMNNAME_AD_Scheduler_ID).first();
-		assertNotNull(scheduler, "No System scheduler with parameters");
+				"AD_Client_ID=0 AND " + I_AD_Scheduler.COLUMNNAME_AD_Scheduler_ID + "=? AND "
+						+ I_AD_Scheduler.COLUMNNAME_AD_Scheduler_UU + "=?", getTrxName())
+			.setParameters(SCHEDULER_ID, SCHEDULER_UU).first();
+		assertNotNull(scheduler, "Delete Old Notes System scheduler not found");
+		int scheduleId = scheduler.get_ValueAsInt(I_AD_Scheduler.COLUMNNAME_AD_Schedule_ID);
+		int processId = scheduler.get_ValueAsInt(I_AD_Scheduler.COLUMNNAME_AD_Process_ID);
+		assertTrue(scheduleId > 0, "Scheduler schedule not set");
+		assertTrue(processId > 0, "Scheduler process not set");
 
 		String xml = export(dataItem(I_AD_Scheduler.Table_Name, I_AD_Scheduler.COLUMNNAME_AD_Scheduler_ID, scheduler.get_ID()));
 
 		int start = recordIndex(xml, I_AD_Scheduler.Table_Name, scheduler.get_UUID());
-		assertReferencedFirst(xml, start, I_AD_Schedule.Table_Name, scheduler.get_ValueAsInt(I_AD_Scheduler.COLUMNNAME_AD_Schedule_ID));
-		assertReferencedFirst(xml, start, I_AD_Process.Table_Name, scheduler.get_ValueAsInt(I_AD_Scheduler.COLUMNNAME_AD_Process_ID));
+		assertReferencedFirst(xml, start, I_AD_Schedule.Table_Name, scheduleId);
+		assertReferencedFirst(xml, start, I_AD_Process.Table_Name, processId);
 
 		int end = xml.indexOf("</" + I_AD_Scheduler.Table_Name + ">", start);
 		assertTrue(end > start);

@@ -193,8 +193,9 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 		int tableId = Env.getContextAsInt(ctx.ctx, DataElementParameters.AD_TABLE_ID);
 		String tableName = MTable.getTableName(ctx.ctx, tableId);
 		List<String> excludes = exportExcludeList(ctx, tableName);
-		boolean checkExcluded = ! sql.toLowerCase().startsWith("select *");				
-		try (Statement stmt = DB.createStatement();) {
+		boolean hasSelectedColumnExclusions = !sql.toLowerCase().startsWith("select *");
+		boolean checkExcluded = hasSelectedColumnExclusions;
+		try (Statement stmt = DB.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, getTrxName(ctx));) {
 			sql = MRole.getDefault().addAccessSQL(sql, tableName, true, true);			
 			ResultSet rs = stmt.executeQuery(sql);
 			while (rs.next()) {
@@ -237,7 +238,11 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 					ElementHandler handler = ctx.packOut.getHandler(po.get_TableName());
 					if (handler != null && !handler.getClass().equals(this.getClass())
 							&& (createElement || handler instanceof ReferencingPOElementHandler)) {
-						handler.packOut(ctx.packOut, document, ctx.logDocument, po.get_ID(), po.get_UUID());
+						if (handler instanceof ReferencingPOElementHandler && hasSelectedColumnExclusions && po.get_ID() > 0) {
+							((ReferencingPOElementHandler) handler).packOut(ctx.packOut, document, ctx.logDocument, po.get_ID(), excludes);
+						} else {
+							handler.packOut(ctx.packOut, document, ctx.logDocument, po.get_ID(), po.get_UUID());
+						}
 						createElement = false;
 					}
 				}
@@ -299,7 +304,7 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 		ResultSet rs = null;
 		try {
 			sql = MRole.getDefault().addAccessSQL(sql, mainTable, true, true);
-			pstmt = DB.prepareStatement(sql, null);
+			pstmt = DB.prepareStatement(sql, getTrxName(ctx));
 			if (table.isUUIDKeyTable())
 				pstmt.setString(1, parent.get_UUID());
 			else
@@ -328,6 +333,12 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 						}
 					}
 
+					//a record of a table without handler of its own is exported once (IDEMPIERE-7236)
+					boolean alreadyExported = createElement && po.get_KeyColumns() != null && po.get_KeyColumns().length == 1
+							&& po.get_ID() > 0 && ctx.packOut.isExported(mainTable + "_ID|" + po.get_ID());
+					if (alreadyExported)
+						createElement = false;
+
 					if (createElement) {
 						verifyPackOutRequirement(po);
 						List<String> excludes = exportExcludeList(ctx, mainTable);
@@ -343,7 +354,8 @@ public class GenericPOElementHandler extends AbstractElementHandler {
 						}
 					}
 					
-					packoutTableAttibute(document, po, ctx.packOut);
+					if (!alreadyExported)
+						packoutTableAttibute(document, po, ctx.packOut);
 				}
 				for (int i=1; i<tables.length; i++) {
 					if (tables[i].startsWith("+")) {

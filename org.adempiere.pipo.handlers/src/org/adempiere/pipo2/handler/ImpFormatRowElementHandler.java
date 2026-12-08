@@ -42,6 +42,11 @@ public class ImpFormatRowElementHandler extends AbstractElementHandler {
 		String action = null;
 		List<String> excludes = defaultExcludeList(X_AD_ImpFormat_Row.Table_Name);
 
+		if (isParentSkip(element, I_AD_ImpFormat.Table_Name)) {
+			element.skip = true;
+			return;
+		}
+
 		if (isParentDefer(element, I_AD_ImpFormat.Table_Name)) {
 			element.defer = true;
 			return;

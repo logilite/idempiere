@@ -21,6 +21,9 @@
  **********************************************************************/
 package org.adempiere.pipo2.handler;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
@@ -52,6 +55,8 @@ import org.xml.sax.helpers.AttributesImpl;
  */
 public abstract class ReferencingPOElementHandler extends GenericPOElementHandler {
 
+	private static final ThreadLocal<Set<String>> ACTIVE_RECORDS = ThreadLocal.withInitial(HashSet::new);
+
 	private final String[] referenceColumns;
 	private final String[] childTables;
 
@@ -75,12 +80,20 @@ public abstract class ReferencingPOElementHandler extends GenericPOElementHandle
 
 	@Override
 	public void create(PIPOContext ctx, TransformerHandler document) throws SAXException {
-		createRecord(ctx, document, Env.getContextAsInt(ctx.ctx, getKeyColumn()));
+		createRecord(ctx, document, Env.getContextAsInt(ctx.ctx, getKeyColumn()), null);
 	}
 
 	@Override
 	public void packOut(PackOut packout, TransformerHandler packoutHandler, TransformerHandler docHandler, int recordId) throws Exception {
-		createRecord(packout.getCtx(), packoutHandler, recordId);
+		createRecord(packout.getCtx(), packoutHandler, recordId, null);
+	}
+
+	/**
+	 * Export the record with caller-provided column exclusions on the main record while
+	 * keeping reference and child-table traversal using each table's own exclusions.
+	 */
+	void packOut(PackOut packout, TransformerHandler packoutHandler, TransformerHandler docHandler, int recordId, List<String> excludes) throws Exception {
+		createRecord(packout.getCtx(), packoutHandler, recordId, excludes);
 	}
 
 	/**
@@ -88,62 +101,77 @@ public abstract class ReferencingPOElementHandler extends GenericPOElementHandle
 	 * @param ctx
 	 * @param document
 	 * @param recordId
+	 * @param excludes optional column exclusions for the main record only
 	 * @throws SAXException
 	 */
-	private void createRecord(PIPOContext ctx, TransformerHandler document, int recordId) throws SAXException {
-		if (recordId <= 0 || ctx.packOut.isExported(getKeyColumn() + "|" + recordId))
+	private void createRecord(PIPOContext ctx, TransformerHandler document, int recordId, List<String> excludes) throws SAXException {
+		if (recordId <= 0)
+			return;
+		String key = getKeyColumn() + "|" + recordId;
+		Set<String> active = ACTIVE_RECORDS.get();
+		if (!active.add(key))
 			return;
 
-		MTable table = MTable.get(ctx.ctx, m_tableName);
-		PO po = table.getPO(recordId, getTrxName(ctx));
-		if (po == null || po.get_ID() != recordId)
-			return;
-		//only records of the tenant of the pack out
-		if (po.getAD_Client_ID() != Env.getAD_Client_ID(ctx.ctx))
-			return;
+		try {
+			MTable table = MTable.get(ctx.ctx, m_tableName);
+			PO po = table.getPO(recordId, getTrxName(ctx));
+			if (po == null || po.get_ID() != recordId)
+				return;
+			//only records of the tenant of the pack out
+			if (po.getAD_Client_ID() != Env.getAD_Client_ID(ctx.ctx))
+				return;
 
-		for (String columnName : referenceColumns) {
-			int referenceId = po.get_ValueAsInt(columnName);
-			MColumn column = table.getColumn(columnName);
-			if (referenceId <= 0 || column == null)
-				continue;
-			String referenceTable = column.getReferenceTableName();
-			if (Util.isEmpty(referenceTable, true))
-				continue;
-			createRecords(ctx, document, referenceTable, referenceTable + "_ID=" + referenceId);
-		}
+			// Track cycle visits separately so records rejected by entity/date filters aren't marked exported
+			boolean createElement = isPackOutElement(ctx, po);
+			if (createElement && ctx.packOut.isExported(key))
+				return;
 
-		boolean createElement = isPackOutElement(ctx, po);
-		if (createElement) {
-			verifyPackOutRequirement(po);
-			AttributesImpl atts = new AttributesImpl();
-			addTypeName(atts, "table");
-			document.startElement("", "", m_tableName, atts);
-			PoExporter filler = new PoExporter(ctx, document, po);
-			filler.export(exportExcludeList(ctx, m_tableName), true);
-			ctx.packOut.getCtx().ctx.put("Table_Name", m_tableName);
-			try {
-				new CommonTranslationHandler().packOut(ctx.packOut, document, null, po.get_ID(), po.get_UUID());
-			} catch (Exception e) {
-				if (log.isLoggable(Level.INFO)) log.info(e.toString());
+			for (String columnName : referenceColumns) {
+				int referenceId = po.get_ValueAsInt(columnName);
+				MColumn column = table.getColumn(columnName);
+				if (referenceId <= 0 || column == null)
+					continue;
+				String referenceTable = column.getReferenceTableName();
+				if (Util.isEmpty(referenceTable, true))
+					continue;
+				createRecords(ctx, document, referenceTable, referenceTable + "_ID=" + referenceId);
 			}
-		}
-		packoutTableAttibute(document, po, ctx.packOut);
 
-		for (String childTable : childTables) {
-			MTable child = MTable.get(ctx.ctx, childTable);
-			StringBuilder where = new StringBuilder(getKeyColumn()).append("=").append(recordId).append(" ORDER BY ");
-			if (child.getColumn("SeqNo") != null)
-				where.append("SeqNo, ");
-			if (child.getColumn(childTable + "_ID") != null)
-				where.append(childTable).append("_ID");
-			else
-				where.append("Created");
-			createRecords(ctx, document, childTable, where.toString());
-		}
+			if (createElement) {
+				verifyPackOutRequirement(po);
+				AttributesImpl atts = new AttributesImpl();
+				addTypeName(atts, "table");
+				document.startElement("", "", m_tableName, atts);
+				PoExporter filler = new PoExporter(ctx, document, po);
+				filler.export(excludes != null ? excludes : exportExcludeList(ctx, m_tableName), true);
+				ctx.packOut.getCtx().ctx.put("Table_Name", m_tableName);
+				try {
+					new CommonTranslationHandler().packOut(ctx.packOut, document, null, po.get_ID(), po.get_UUID());
+				} catch (Exception e) {
+					if (log.isLoggable(Level.INFO)) log.info(e.toString());
+				}
+			}
+			packoutTableAttibute(document, po, ctx.packOut);
 
-		if (createElement)
-			document.endElement("", "", m_tableName);
+			for (String childTable : childTables) {
+				MTable child = MTable.get(ctx.ctx, childTable);
+				StringBuilder where = new StringBuilder(getKeyColumn()).append("=").append(recordId).append(" ORDER BY ");
+				if (child.getColumn("SeqNo") != null)
+					where.append("SeqNo, ");
+				if (child.getColumn(childTable + "_ID") != null)
+					where.append(childTable).append("_ID");
+				else
+					where.append("Created");
+				createRecords(ctx, document, childTable, where.toString());
+			}
+
+			if (createElement)
+				document.endElement("", "", m_tableName);
+		} finally {
+			active.remove(key);
+			if (active.isEmpty())
+				ACTIVE_RECORDS.remove();
+		}
 	}
 
 	/**

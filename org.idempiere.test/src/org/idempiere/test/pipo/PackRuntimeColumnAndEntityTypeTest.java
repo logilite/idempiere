@@ -56,6 +56,7 @@ import org.compiere.model.I_AD_ImpFormat;
 import org.compiere.model.I_AD_PrintPaper;
 import org.compiere.model.I_AD_Scheduler;
 import org.compiere.model.I_AD_Sequence;
+import org.compiere.model.MScheduler;
 import org.compiere.model.MSequence;
 import org.compiere.model.MTable;
 import org.compiere.model.PO;
@@ -94,10 +95,16 @@ public class PackRuntimeColumnAndEntityTypeTest extends AbstractTestCase {
 
 	@Test
 	public void testExportLeavesOutOptionalRuntimeColumns() throws Exception {
-		PO scheduler = new Query(Env.getCtx(), I_AD_Scheduler.Table_Name,
-				"AD_Client_ID=0 AND " + I_AD_Scheduler.COLUMNNAME_DateLastRun + " IS NOT NULL", getTrxName())
-			.setOrderBy(I_AD_Scheduler.COLUMNNAME_AD_Scheduler_ID).first();
-		assertNotNull(scheduler, "No System scheduler that has run");
+		MScheduler scheduler = new MScheduler(Env.getCtx(), 0, getTrxName());
+		scheduler.setName("IDEMPIERE-7236 Test Scheduler");
+		scheduler.setAD_Process_ID(241); // Delete Old Notes
+		scheduler.setAD_Schedule_ID(200001);
+		scheduler.setSupervisor_ID(DictionaryIDs.AD_User.SUPER_USER.id);
+		scheduler.setEntityType(PO.ENTITYTYPE_Dictionary);
+		scheduler.setDateLastRun(Timestamp.valueOf("2026-01-01 00:00:00"));
+		scheduler.setDateNextRun(Timestamp.valueOf("2026-01-02 00:00:00"));
+		scheduler.setProcessing(true);
+		scheduler.saveEx();
 		MSequence sequence = getSystemTableSequence();
 
 		List<PackoutItem> items = new ArrayList<PackoutItem>();
