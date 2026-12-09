@@ -71,6 +71,8 @@ public class ViewComponentElementHandler extends AbstractElementHandler {
 				if (mViewComponent.save(getTrxName(ctx)) == true) {
 					logImportDetail(ctx, impDetail, 1, mViewComponent.getName(), mViewComponent.get_ID(), action);
 					element.recordId = mViewComponent.getAD_ViewComponent_ID();
+					// rebuild the view at the end of the pack, also when the pack has no AD_Table element
+					ctx.packIn.addViewToValidate(mViewComponent.getAD_Table_ID());
 				} else {
 					logImportDetail(ctx, impDetail, 0, mViewComponent.getName(), mViewComponent.get_ID(), action);
 					throw new POSaveFailedException("Failed to save AD_ViewComponent " + mViewComponent.getName());

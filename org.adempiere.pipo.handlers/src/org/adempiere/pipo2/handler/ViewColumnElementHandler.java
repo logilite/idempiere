@@ -94,6 +94,9 @@ public class ViewColumnElementHandler extends AbstractElementHandler {
 				}
 				if (mViewColumn.save(getTrxName(ctx)) == true) {
 					logImportDetail(ctx, impDetail, 1, mViewColumn.toString(), mViewColumn.get_ID(), action);
+					// rebuild the view at the end of the pack, also when the pack has no AD_Table element
+					MViewComponent viewComponent = new MViewComponent(ctx.ctx, mViewColumn.getAD_ViewComponent_ID(), getTrxName(ctx));
+					ctx.packIn.addViewToValidate(viewComponent.getAD_Table_ID());
 				} else {
 					logImportDetail(ctx, impDetail, 0, mViewColumn.toString(), mViewColumn.get_ID(), action);
 					throw new POSaveFailedException("Failed to save AD_ViewColumn " + mViewColumn.toString());

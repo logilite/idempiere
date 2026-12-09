@@ -18,7 +18,6 @@ package org.adempiere.pipo2.handler;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Level;
 
 import javax.xml.transform.sax.TransformerHandler;
 
@@ -31,11 +30,9 @@ import org.adempiere.pipo2.PackIn;
 import org.adempiere.pipo2.PackOut;
 import org.adempiere.pipo2.PoExporter;
 import org.adempiere.pipo2.PoFiller;
-import org.adempiere.pipo2.exception.DatabaseAccessException;
 import org.adempiere.pipo2.exception.POSaveFailedException;
 import org.compiere.model.I_AD_Table;
 import org.compiere.model.MColumn;
-import org.compiere.model.MSysConfig;
 import org.compiere.model.MTable;
 import org.compiere.model.MTableAttributeSet;
 import org.compiere.model.MTableIndex;
@@ -45,7 +42,6 @@ import org.compiere.model.X_AD_Column;
 import org.compiere.model.X_AD_Package_Exp_Detail;
 import org.compiere.model.X_AD_Package_Imp_Detail;
 import org.compiere.model.X_AD_Table;
-import org.compiere.process.DatabaseViewValidate;
 import org.compiere.util.CacheMgt;
 import org.compiere.util.Env;
 import org.compiere.util.Trx;
@@ -118,14 +114,7 @@ public class TableElementHandler extends AbstractElementHandler {
 			isValidateView = true;
 		
 		if (mTable.isView() && isValidateView) {
-			int success = validateDatabaseView(ctx, mTable);
-			X_AD_Package_Imp_Detail dbDetail = createImportDetail(ctx, "dbView", MTable.Table_Name, MTable.Table_ID);
-			if (success == 1) {
-				logImportDetail(ctx, dbDetail, 1, mTable.getName(), mTable.get_ID(), "Validate");
-			} else {
-				logImportDetail(ctx, dbDetail, 0, mTable.getName(), mTable.get_ID(), "Validate");
-				throw new DatabaseAccessException("Failed to validate view for " + mTable.getName());
-			}
+			validateDatabaseView(ctx, mTable);
 		}
 		
 		Trx trx = Trx.get(getTrxName(ctx), false);
@@ -150,28 +139,6 @@ public class TableElementHandler extends AbstractElementHandler {
 		}
 	}
 	
-	private int validateDatabaseView(PIPOContext ctx, MTable table) 
-	{
-		Trx trx = Trx.get(getTrxName(ctx), true);
-		if (MSysConfig.getBooleanValue(MSysConfig.TWOPACK_COMMIT_DDL, false)) {
-			if (!trx.commit())
-				return 0;
-		}
-
-		try {
-			DatabaseViewValidate.validateDatabaseView(ctx.ctx, table, trx.getTrxName(), null);
-			if (MSysConfig.getBooleanValue(MSysConfig.TWOPACK_COMMIT_DDL, false)) {
-				trx.commit(true);
-			}
-		} catch (Exception e) {
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
-			trx.rollback();
-			return 0;
-		}
-
-		return 1;
-	}
-
 	public void create(PIPOContext ctx, TransformerHandler document)
 			throws SAXException {
 

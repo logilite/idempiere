@@ -34,14 +34,17 @@ import javax.xml.transform.sax.TransformerHandler;
 import org.adempiere.pipo2.exception.DatabaseAccessException;
 import org.compiere.model.I_AD_TableAttribute;
 import org.compiere.model.MColumn;
+import org.compiere.model.MSysConfig;
 import org.compiere.model.MTable;
 import org.compiere.model.PO;
 import org.compiere.model.POInfo;
 import org.compiere.model.X_AD_Package_Imp_Backup;
 import org.compiere.model.X_AD_Package_Imp_Detail;
+import org.compiere.process.DatabaseViewValidate;
 import org.compiere.util.CLogger;
 import org.compiere.util.DB;
 import org.compiere.util.Env;
+import org.compiere.util.Trx;
 import org.compiere.util.Util;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
@@ -178,6 +181,40 @@ public abstract class AbstractElementHandler implements ElementHandler {
 			ctx.packIn.getNotifier().addSuccessLine(msg.toString());
 		else
 			ctx.packIn.getNotifier().addFailureLine(msg.toString());
+    }
+
+    /**
+     * Rebuild the database view of a view table from its AD_ViewComponent / AD_ViewColumn,
+     * log the result as a "dbView" import detail and mark the view as validated in the pack.
+     * @param ctx
+     * @param table view table (IsView=Y with view components)
+     * @throws SAXException
+     * @throws DatabaseAccessException when the view cannot be created
+     */
+    public void validateDatabaseView(PIPOContext ctx, MTable table) throws SAXException {
+    	boolean ok = true;
+    	Trx trx = Trx.get(getTrxName(ctx), true);
+    	boolean commitDDL = MSysConfig.getBooleanValue(MSysConfig.TWOPACK_COMMIT_DDL, false);
+    	if (commitDDL && !trx.commit()) {
+    		ok = false;
+    	} else {
+    		try {
+    			DatabaseViewValidate.validateDatabaseView(ctx.ctx, table, trx.getTrxName(), null);
+    			if (commitDDL)
+    				trx.commit(true);
+    		} catch (Exception e) {
+    			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
+    			trx.rollback();
+    			ok = false;
+    		}
+    	}
+
+    	X_AD_Package_Imp_Detail dbDetail = createImportDetail(ctx, "dbView", MTable.Table_Name, MTable.Table_ID);
+    	logImportDetail(ctx, dbDetail, ok ? 1 : 0, table.getName(), table.get_ID(), "Validate");
+    	if (!ok)
+    		throw new DatabaseAccessException("Failed to validate view for " + table.getName());
+    	if (ctx.packIn != null)
+    		ctx.packIn.viewValidated(table.getAD_Table_ID());
     }
 
     /**

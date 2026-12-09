@@ -34,6 +34,7 @@ import org.adempiere.pipo2.exception.DatabaseAccessException;
 import org.compiere.model.MColumn;
 import org.compiere.model.MRole;
 import org.compiere.model.MTable;
+import org.compiere.model.MViewComponent;
 import org.compiere.model.Query;
 import org.compiere.model.X_AD_Package_Imp;
 import org.compiere.model.X_AD_Package_Imp_Inst;
@@ -301,6 +302,20 @@ public class PackInHandler extends DefaultHandler {
     		processDeferElements();
 
     		processDeferFKElements();
+
+    		try {
+    			validatePendingViews();
+    		} catch (RuntimeException re) {
+    			packageStatus = "Import Failed";
+    			packIn.getNotifier().addStatusLine(packageStatus);
+    			updPackageImp(null);
+    			throw re;
+    		} catch (SAXException se) {
+    			packageStatus = "Import Failed";
+    			packIn.getNotifier().addStatusLine(packageStatus);
+    			updPackageImp(null);
+    			throw se;
+    		}
     		
     		updateRoleAccess();
 
@@ -400,6 +415,34 @@ public class PackInHandler extends DefaultHandler {
     		if (startSize == endSize) break;
     	} while (defer.size() > 0);
     }
+
+	/**
+	 * Rebuild the database views whose AD_ViewComponent / AD_ViewColumn were imported but whose AD_Table
+	 * element was not in the pack (pack exported by entity type or by date with only view parts changed),
+	 * or whose view parts were saved after the AD_Table element (deferred elements).
+	 * @throws SAXException
+	 */
+	private void validatePendingViews() throws SAXException {
+		List<Integer> tableIds = packIn.getViewsToValidate();
+		if (tableIds.isEmpty())
+			return;
+
+		ElementHandler handler = handlerRegistry.getHandler(MTable.Table_Name);
+		if (!(handler instanceof AbstractElementHandler)) {
+			log.warning("No AD_Table handler found, views not validated: " + tableIds);
+			return;
+		}
+		AbstractElementHandler tableHandler = (AbstractElementHandler) handler;
+		for (int tableId : tableIds) {
+			MTable table = new MTable(m_ctx.ctx, tableId, m_ctx.trx.getTrxName());
+			if (table.get_ID() != tableId || !table.isView())
+				continue;
+			MViewComponent[] components = table.getViewComponent(true); // null for an inactive table
+			if (components == null || components.length == 0)
+				continue;
+			tableHandler.validateDatabaseView(m_ctx, table);
+		}
+	}
 
     private void processDeferFKElements() throws SAXException {
 

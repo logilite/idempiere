@@ -27,9 +27,11 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -60,6 +62,8 @@ public class PackIn {
 
 	private Map<String,Integer> tableCache = new HashMap<String,Integer>();
 	private Map<String,Integer> columnCache = new HashMap<String,Integer>();
+	/** AD_Table_ID of views whose AD_ViewComponent / AD_ViewColumn were imported and whose database view is not rebuilt yet */
+	private Set<Integer> viewsToValidate = new LinkedHashSet<Integer>();
 	private String packageName = null;
 	private String packageVersion = null;
 	private PackInNotifier notifier = new PackInNotifier(this);
@@ -141,6 +145,32 @@ public class PackIn {
 
 	public void addImportDetail(X_AD_Package_Imp_Detail importDetail) {
 		importDetails.add(importDetail);
+	}
+
+	/**
+	 * Register a view whose AD_ViewComponent or AD_ViewColumn was imported, so that its database view
+	 * is rebuilt at the end of the pack even when the pack does not carry the AD_Table element
+	 * (pack exported by entity type or by date with only view components / view columns changed).
+	 * @param AD_Table_ID view table
+	 */
+	public void addViewToValidate(int AD_Table_ID) {
+		if (AD_Table_ID > 0)
+			viewsToValidate.add(AD_Table_ID);
+	}
+
+	/**
+	 * The database view of the table was rebuilt; no need to rebuild it again at the end of the pack
+	 * @param AD_Table_ID view table
+	 */
+	public void viewValidated(int AD_Table_ID) {
+		viewsToValidate.remove(AD_Table_ID);
+	}
+
+	/**
+	 * @return AD_Table_ID of views still to be rebuilt (copy)
+	 */
+	public List<Integer> getViewsToValidate() {
+		return new ArrayList<Integer>(viewsToValidate);
 	}
 	
 	/**
