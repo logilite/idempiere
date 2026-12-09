@@ -22,20 +22,13 @@ CREATE OR REPLACE PROCEDURE alterview
  * recompiled here, shallowest first, so that an error shows now and not at the next query.
  *
  * Oracle DDL commits: the new definition stays even when a dependent view cannot be recompiled
- * (for example it uses a column that was removed). Those views are then listed in the error.
+ * (for example it uses a column that was removed). The views broken by this change are then listed
+ * in the error. Dependent views that were already invalid before the change are only reported
+ * with DBMS_OUTPUT, so an old broken view does not block every later change of this view.
  */
 AS
-	command		VARCHAR2(200);
-	invalidviews	VARCHAR2(4000);
-BEGIN
-	IF NOT REGEXP_LIKE(viewddl, '^\s*create\s+(or\s+replace\s+)?view\s', 'i') THEN
-		RAISE_APPLICATION_ERROR(-20001, 'alterview: viewddl must be a CREATE [OR REPLACE] VIEW statement');
-	END IF;
-
-	EXECUTE IMMEDIATE viewddl;
-
-	-- Dependent views and materialized views, directly or through another view, shallowest first
-	FOR v IN (
+	-- dependent views and materialized views, directly or through another view, shallowest first
+	CURSOR depviews IS
 		SELECT Name AS viewname, Type AS viewtype, MAX(Lvl) AS depth
 		FROM (
 			SELECT Name, Type, LEVEL AS Lvl
@@ -50,9 +43,33 @@ BEGIN
 				AND Type IN ('VIEW', 'MATERIALIZED VIEW')
 		)
 		GROUP BY Name, Type
-		ORDER BY 3, 1
-	)
-	LOOP
+		ORDER BY 3, 1;
+
+	TYPE nameset IS TABLE OF BOOLEAN INDEX BY VARCHAR2(128);
+	previnvalid	nameset;	-- dependent views invalid before the change
+	command		VARCHAR2(300);
+	viewstatus	VARCHAR2(7);
+	invalidviews	VARCHAR2(4000);
+	oldinvalid	VARCHAR2(4000);
+BEGIN
+	IF NOT REGEXP_LIKE(viewddl, '^\s*create\s+(or\s+replace\s+)?view\s', 'i') THEN
+		RAISE_APPLICATION_ERROR(-20001, 'alterview: viewddl must be a CREATE [OR REPLACE] VIEW statement');
+	END IF;
+
+	-- 1. the dependent views that are already invalid
+	FOR v IN depviews LOOP
+		SELECT MAX(Status) INTO viewstatus FROM User_Objects
+			WHERE Object_Name = v.viewname AND Object_Type = v.viewtype;
+		IF viewstatus = 'INVALID' THEN
+			previnvalid(v.viewname) := TRUE;
+		END IF;
+	END LOOP;
+
+	-- 2. replace the view
+	EXECUTE IMMEDIATE viewddl;
+
+	-- 3. recompile the dependent views, shallowest first
+	FOR v IN depviews LOOP
 		IF v.viewtype = 'MATERIALIZED VIEW' THEN
 			command := 'ALTER MATERIALIZED VIEW "' || v.viewname || '" COMPILE';
 		ELSE
@@ -66,36 +83,32 @@ BEGIN
 		END;
 	END LOOP;
 
-	-- Report the dependent views that are still invalid
-	FOR v IN (
-		SELECT DISTINCT dep.Name AS viewname
-		FROM (
-			SELECT Name, Type
-			FROM User_Dependencies
-			START WITH Referenced_Name = UPPER(tablename)
-				AND Referenced_Owner = USER
-				AND Referenced_Type = 'VIEW'
-				AND Type IN ('VIEW', 'MATERIALIZED VIEW')
-			CONNECT BY NOCYCLE Referenced_Name = PRIOR Name
-				AND Referenced_Owner = USER
-				AND Referenced_Type IN ('VIEW', 'MATERIALIZED VIEW', 'TABLE')
-				AND Type IN ('VIEW', 'MATERIALIZED VIEW')
-		) dep
-		WHERE EXISTS (SELECT 1 FROM User_Objects uo
-			WHERE uo.Object_Name = dep.Name AND uo.Object_Type = dep.Type AND uo.Status = 'INVALID')
-		ORDER BY 1
-	)
-	LOOP
-		IF invalidviews IS NULL THEN
-			invalidviews := v.viewname;
-		ELSIF LENGTH(invalidviews) < 3900 THEN
-			invalidviews := invalidviews || ', ' || v.viewname;
+	-- 4. report the dependent views that are invalid now
+	FOR v IN depviews LOOP
+		SELECT MAX(Status) INTO viewstatus FROM User_Objects
+			WHERE Object_Name = v.viewname AND Object_Type = v.viewtype;
+		IF viewstatus = 'INVALID' THEN
+			IF previnvalid.EXISTS(v.viewname) THEN
+				IF oldinvalid IS NULL THEN
+					oldinvalid := v.viewname;
+				ELSIF LENGTH(oldinvalid) < 3900 THEN
+					oldinvalid := oldinvalid || ', ' || v.viewname;
+				END IF;
+			ELSIF invalidviews IS NULL THEN
+				invalidviews := v.viewname;
+			ELSIF LENGTH(invalidviews) < 3900 THEN
+				invalidviews := invalidviews || ', ' || v.viewname;
+			END IF;
 		END IF;
 	END LOOP;
 
+	IF oldinvalid IS NOT NULL THEN
+		DBMS_OUTPUT.PUT_LINE('alterview: dependent views of ' || tablename
+			|| ' that were already invalid before the change: ' || oldinvalid);
+	END IF;
 	IF invalidviews IS NOT NULL THEN
 		RAISE_APPLICATION_ERROR(-20002, 'alterview: ' || tablename
-			|| ' replaced, but these dependent views are invalid: ' || invalidviews);
+			|| ' replaced, but these dependent views are invalid now: ' || invalidviews);
 	END IF;
 END alterview;
 /

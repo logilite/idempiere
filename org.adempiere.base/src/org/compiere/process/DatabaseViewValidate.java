@@ -16,18 +16,21 @@
  *****************************************************************************/
 package org.compiere.process;
 
-import java.sql.CallableStatement;
 import java.sql.Clob;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.logging.Level;
 
 import org.adempiere.exceptions.AdempiereException;
+import org.compiere.db.AdempiereDatabase;
 import org.compiere.db.Database;
 import org.compiere.dbPort.Convert;
 import org.compiere.model.MTable;
 import org.compiere.model.MViewColumn;
 import org.compiere.model.MViewComponent;
+import org.compiere.util.CLogger;
 import org.compiere.util.DB;
 import org.compiere.util.Msg;
 import org.compiere.util.Trx;
@@ -37,6 +40,9 @@ import org.compiere.util.Trx;
  */
 @org.adempiere.base.annotation.Process
 public class DatabaseViewValidate extends SvrProcess {
+
+	/** Logger for the static methods */
+	private static final CLogger s_log = CLogger.getCLogger(DatabaseViewValidate.class);
 
 	private int		p_AD_Table_ID = 0;
 
@@ -61,7 +67,9 @@ public class DatabaseViewValidate extends SvrProcess {
 	 * Create or update DB view with view definition from AD_ViewComponent.<br/>
 	 * The view is replaced by the database function / procedure <code>alterview(tablename, viewddl)</code>
 	 * (db/postgresql/functions/alterview.sql, db/oracle/functions/alterview.sql): when the column list
-	 * changes, PostgreSQL saves, drops and recreates the views that depend on it; Oracle recompiles them.
+	 * changes, PostgreSQL saves, drops and recreates the views that depend on it; Oracle recompiles them.<br/>
+	 * On PostgreSQL the recreated views stay locked until trxName commits: in a 2Pack import that is the
+	 * end of the pack unless SysConfig 2PACK_COMMIT_DDL=Y.
 	 * @param ctx
 	 * @param table
 	 * @param trxName
@@ -83,22 +91,63 @@ public class DatabaseViewValidate extends SvrProcess {
 			nativeDDL = converted[0];
 		}
 
-		Trx trx = Trx.get(trxName, true);
-		Connection conn = trx.getConnection();
-		Clob clob = null;
-		try (CallableStatement cs = conn.prepareCall("{call alterview(?, ?)}"))
+		// the caller's transaction; without one (or with a name that is not open) a local one,
+		// committed here, as DB.executeUpdate did with trxName null
+		Trx trx = trxName != null ? Trx.get(trxName, false) : null;
+		boolean localTrx = trx == null;
+		if (localTrx)
+			trx = Trx.get(Trx.createTrxName("DatabaseViewValidate"), true);
+		try
 		{
-			cs.setString(1, table.getTableName());
+			callAlterView(ctx, trx.getConnection(), table.getTableName(), nativeDDL, pi);
+			if (localTrx)
+				trx.commit(true);
+		}
+		catch (Exception e)
+		{
+			if (localTrx)
+				trx.rollback();
+			throw e;
+		}
+		finally
+		{
+			if (localTrx)
+				trx.close();
+		}
+		if (pi != null)
+			pi.addLog(0, null, null, nativeDDL);
+
+		logMigrationScript(table.getTableName(), viewDDL, nativeDDL);
+
+		return Msg.getMsg(ctx, "CreatedOrReplacedViewSuccess");
+	}
+
+	/**
+	 * Call the database function / procedure alterview(tablename, viewddl)
+	 * @param ctx
+	 * @param conn connection of the transaction
+	 * @param tableName view
+	 * @param nativeDDL CREATE OR REPLACE VIEW statement for the current database
+	 * @param pi process info, may be null
+	 */
+	private static void callAlterView(Properties ctx, Connection conn, String tableName, String nativeDDL, ProcessInfo pi)
+	{
+		Clob clob = null;
+		// Oracle: procedure call; PostgreSQL: plain SELECT of the function, independent of the
+		// driver's escapeSyntaxCallMode (with call / callIfNoReturn {call} would issue CALL, which fails for a function)
+		try (PreparedStatement ps = DB.isOracle() ? conn.prepareCall("{call alterview(?, ?)}") : conn.prepareStatement("SELECT alterview(?, ?)"))
+		{
+			ps.setString(1, tableName);
 			if (DB.isOracle())
 			{
 				// a VARCHAR2 bind is limited to 32 KB in PL/SQL
 				clob = conn.createClob();
 				clob.setString(1, nativeDDL);
-				cs.setClob(2, clob);
+				ps.setClob(2, clob);
 			}
 			else
-				cs.setString(2, nativeDDL);
-			cs.execute();
+				ps.setString(2, nativeDDL);
+			ps.execute();
 		}
 		catch (SQLException e)
 		{
@@ -109,14 +158,18 @@ public class DatabaseViewValidate extends SvrProcess {
 		finally
 		{
 			if (clob != null)
-				clob.free();
+			{
+				// do not let a failing free() hide the error of the call
+				try
+				{
+					clob.free();
+				}
+				catch (SQLException e)
+				{
+					s_log.log(Level.WARNING, "Cannot free CLOB", e);
+				}
+			}
 		}
-		if (pi != null)
-			pi.addLog(0, null, null, nativeDDL);
-
-		logMigrationScript(table.getTableName(), viewDDL, nativeDDL);
-
-		return Msg.getMsg(ctx, "CreatedOrReplacedViewSuccess");
 	}
 
 	/**
@@ -149,23 +202,27 @@ public class DatabaseViewValidate extends SvrProcess {
 				if (vCols == null || vCols.length == 0)
 					throw new AdempiereException(Msg.getMsg(ctx, "NoViewColumnsSpecified"));
 
-				boolean right = false;
-				for (int j = 0; j < vCols.length; j++)
+				// with a * column the view takes its column names from the select: no column list
+				boolean hasStar = false;
+				for (MViewColumn vCol : vCols)
 				{
-					if (vCols[j].getColumnName().equals("*"))
-						break;
-					if (j == 0)
+					if (vCol.getColumnName().equals("*"))
 					{
-						sb.append("(");
-						right = true;
+						hasStar = true;
+						break;
 					}
-					else
-						sb.append(", ");
-					sb.append(vCols[j].getColumnName());
 				}
-
-				if (right)
+				if (!hasStar)
+				{
+					sb.append("(");
+					for (int j = 0; j < vCols.length; j++)
+					{
+						if (j > 0)
+							sb.append(", ");
+						sb.append(vCols[j].getColumnName());
+					}
 					sb.append(")");
+				}
 				sb.append(" AS ");
 			}
 
@@ -186,11 +243,22 @@ public class DatabaseViewValidate extends SvrProcess {
 	{
 		if (!Convert.isLogMigrationScript())
 			return;
-		String pgDDL;
+		String pgDDL = null;
 		if (DB.isPostgreSQL())
 			pgDDL = nativeDDL;
 		else
-			pgDDL = Database.getDatabase(Database.DB_POSTGRESQL).getConvert().convert(viewDDL)[0];
+		{
+			AdempiereDatabase pgDB = Database.getDatabase(Database.DB_POSTGRESQL);
+			if (pgDB != null)
+				pgDDL = pgDB.getConvert().convert(viewDDL)[0];
+		}
+		if (pgDDL == null)
+		{
+			// the view is already replaced: do not fail, leave a note in the PostgreSQL script
+			s_log.warning("PostgreSQL provider not available, view " + tableName + " not logged to the PostgreSQL migration script");
+			Convert.logMigrationScript(viewDDL, "-- PostgreSQL provider not available: run Database View Validate for " + tableName);
+			return;
+		}
 		Convert.logMigrationScript(viewDDL, "SELECT alterview(" + DB.TO_STRING(tableName) + ", " + DB.TO_STRING(pgDDL) + ") FROM dual");
 	}
 }
