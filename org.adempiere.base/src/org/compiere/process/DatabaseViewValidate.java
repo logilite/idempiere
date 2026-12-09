@@ -16,13 +16,15 @@
  *****************************************************************************/
 package org.compiere.process;
 
-import java.math.BigDecimal;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
-import java.util.ArrayList;
+import java.sql.CallableStatement;
+import java.sql.Clob;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Properties;
 
 import org.adempiere.exceptions.AdempiereException;
+import org.compiere.db.Database;
+import org.compiere.dbPort.Convert;
 import org.compiere.model.MTable;
 import org.compiere.model.MViewColumn;
 import org.compiere.model.MViewComponent;
@@ -30,70 +32,107 @@ import org.compiere.util.DB;
 import org.compiere.util.Msg;
 import org.compiere.util.Trx;
 
+/**
+ * Process to create or update DB view with view definition from AD_ViewComponent
+ */
 @org.adempiere.base.annotation.Process
 public class DatabaseViewValidate extends SvrProcess {
 
-	private int		p_AD_Table_ID = 0; 
-	
+	private int		p_AD_Table_ID = 0;
+
 	@Override
-	protected void prepare() 
+	protected void prepare()
 	{
 		p_AD_Table_ID = getRecord_ID();
 	}
 
 	@Override
-	protected String doIt() throws Exception 
+	protected String doIt() throws Exception
 	{
 		MTable table = new MTable(getCtx(), p_AD_Table_ID, get_TrxName());
 		log.info(table.toString());
 		if (!table.isView() || !table.isActive())
 			throw new AdempiereException(Msg.getMsg(getCtx(), "NotActiveDatabaseView"));
-		
+
 		return validateDatabaseView(getCtx(), table, get_TrxName(), getProcessInfo());
 	}
-	
-	public static String validateDatabaseView(Properties ctx, MTable table, String trxName, ProcessInfo pi) throws Exception 
-	{		
-		Trx trx = Trx.get(trxName, true);
-		DatabaseMetaData md = trx.getConnection().getMetaData();
-		String tableName = table.getTableName();
-		if (md.storesUpperCaseIdentifiers())
-			tableName = tableName.toUpperCase();
-		else if (md.storesLowerCaseIdentifiers())
-			tableName = tableName.toLowerCase();
-		
-		String catalog = null;
-		String schema = null;
-		String[] types = {"VIEW"};
-		boolean found = false;
-		ArrayList<String> viewColumnNames = new ArrayList<String>();
-		
-		ResultSet rs = md.getTables(catalog, schema, tableName, types);
-		while (rs.next())
-		{
-			String dbViewName = rs.getString("TABLE_NAME");			
-			if (dbViewName == null)
-				continue;
-			if (table.getTableName().equalsIgnoreCase(dbViewName))
-			{
-				found = true;
-				viewColumnNames.clear();
-				
-				ResultSet rs2 = md.getColumns(rs.getString("TABLE_CAT"), rs.getString("TABLE_SCHEM"), dbViewName, null);
-				while (rs2.next())
-					viewColumnNames.add(rs2.getString("COLUMN_NAME"));
-				rs2.close();
-			}
-		}
-		rs.close();
 
+	/**
+	 * Create or update DB view with view definition from AD_ViewComponent.<br/>
+	 * The view is replaced by the database function / procedure <code>alterview(tablename, viewddl)</code>
+	 * (db/postgresql/functions/alterview.sql, db/oracle/functions/alterview.sql): when the column list
+	 * changes, PostgreSQL saves, drops and recreates the views that depend on it; Oracle recompiles them.
+	 * @param ctx
+	 * @param table
+	 * @param trxName
+	 * @param pi
+	 * @return info message
+	 * @throws Exception if create/update view fail
+	 */
+	public static String validateDatabaseView(Properties ctx, MTable table, String trxName, ProcessInfo pi) throws Exception
+	{
+		String viewDDL = getViewDDL(ctx, table);
+
+		// Statement for this database; Convert.convert does not log it to the migration script
+		String nativeDDL = viewDDL;
+		if (!DB.isOracle())
+		{
+			String[] converted = DB.getDatabase().getConvert().convert(viewDDL);
+			if (converted == null || converted.length != 1)
+				throw new AdempiereException(Msg.getMsg(ctx, "FailedCreateOrReplaceView") + ": " + viewDDL);
+			nativeDDL = converted[0];
+		}
+
+		Trx trx = Trx.get(trxName, true);
+		Connection conn = trx.getConnection();
+		Clob clob = null;
+		try (CallableStatement cs = conn.prepareCall("{call alterview(?, ?)}"))
+		{
+			cs.setString(1, table.getTableName());
+			if (DB.isOracle())
+			{
+				// a VARCHAR2 bind is limited to 32 KB in PL/SQL
+				clob = conn.createClob();
+				clob.setString(1, nativeDDL);
+				cs.setClob(2, clob);
+			}
+			else
+				cs.setString(2, nativeDDL);
+			cs.execute();
+		}
+		catch (SQLException e)
+		{
+			if (pi != null)
+				pi.addLog(0, null, null, nativeDDL);
+			throw new AdempiereException(Msg.getMsg(ctx, "FailedCreateOrReplaceView") + ": " + e.getLocalizedMessage(), e);
+		}
+		finally
+		{
+			if (clob != null)
+				clob.free();
+		}
+		if (pi != null)
+			pi.addLog(0, null, null, nativeDDL);
+
+		logMigrationScript(table.getTableName(), viewDDL, nativeDDL);
+
+		return Msg.getMsg(ctx, "CreatedOrReplacedViewSuccess");
+	}
+
+	/**
+	 * Build CREATE OR REPLACE VIEW statement (Oracle syntax) from AD_ViewComponent and AD_ViewColumn
+	 * @param ctx
+	 * @param table view
+	 * @return CREATE OR REPLACE VIEW statement
+	 */
+	public static String getViewDDL(Properties ctx, MTable table)
+	{
 		StringBuilder sb = new StringBuilder("CREATE OR REPLACE VIEW ").append(table.getTableName());
 		//
 		MViewComponent[] m_vcs = table.getViewComponent(true);
 		if (m_vcs == null || m_vcs.length == 0)
 			throw new AdempiereException(Msg.getMsg(ctx, "NoViewComponentsSpecified"));
 
-		boolean modified = false;
 		MViewColumn[] vCols = null;
 		for (int i = 0; i < m_vcs.length; i++)
 		{
@@ -109,18 +148,12 @@ public class DatabaseViewValidate extends SvrProcess {
 				vCols = vc.getColumns(true);
 				if (vCols == null || vCols.length == 0)
 					throw new AdempiereException(Msg.getMsg(ctx, "NoViewColumnsSpecified"));
-				
-				if (viewColumnNames.size() > vCols.length)
-					modified = true;
-				
+
 				boolean right = false;
 				for (int j = 0; j < vCols.length; j++)
 				{
 					if (vCols[j].getColumnName().equals("*"))
-					{
-						modified = true;
 						break;
-					}
 					if (j == 0)
 					{
 						sb.append("(");
@@ -129,12 +162,6 @@ public class DatabaseViewValidate extends SvrProcess {
 					else
 						sb.append(", ");
 					sb.append(vCols[j].getColumnName());
-					
-					if (!modified && j < viewColumnNames.size())
-					{
-						if (!viewColumnNames.get(j).equalsIgnoreCase(vCols[j].getColumnName()))
-							modified = true;
-					}
 				}
 
 				if (right)
@@ -144,21 +171,26 @@ public class DatabaseViewValidate extends SvrProcess {
 
 			sb.append(vc.getSelect(false, vCols));
 		}
+		return sb.toString();
+	}
 
-		if (found && modified)
-		{
-			String sql = "DROP VIEW " + table.getTableName();
-			int rvalue = DB.executeUpdate(sql, (Object[]) null, true, trxName);
-			if (pi != null)
-				pi.addLog(0, null, new BigDecimal(rvalue), sql);
-		}
-		String sql = sb.toString();
-		int rvalue = DB.executeUpdate(sql, (Object[]) null, true, trxName);
-		if (pi != null)
-			pi.addLog(0, null, new BigDecimal(rvalue), sql);
-		if(rvalue == -1)
-			throw new AdempiereException(Msg.getMsg(ctx, "FailedCreateOrReplaceView"));
+	/**
+	 * Log the view change to the migration script, when migration script logging is on.<br/>
+	 * Oracle: the CREATE OR REPLACE VIEW itself (it does not drop the views that depend on it).<br/>
+	 * PostgreSQL: SELECT alterview(...), which keeps the views that depend on it.
+	 * @param tableName view
+	 * @param viewDDL statement in Oracle syntax
+	 * @param nativeDDL statement for the current database
+	 */
+	private static void logMigrationScript(String tableName, String viewDDL, String nativeDDL)
+	{
+		if (!Convert.isLogMigrationScript())
+			return;
+		String pgDDL;
+		if (DB.isPostgreSQL())
+			pgDDL = nativeDDL;
 		else
-			return Msg.getMsg(ctx, "CreatedOrReplacedViewSuccess");
+			pgDDL = Database.getDatabase(Database.DB_POSTGRESQL).getConvert().convert(viewDDL)[0];
+		Convert.logMigrationScript(viewDDL, "SELECT alterview(" + DB.TO_STRING(tableName) + ", " + DB.TO_STRING(pgDDL) + ") FROM dual");
 	}
 }
