@@ -23,7 +23,7 @@ import org.compiere.util.KeyNamePair;
 
 /** Generated Model for AD_ImportTemplate
  *  @author iDempiere (generated)
- *  @version Release 12 - $Id$ */
+ *  @version Release 11 - $Id$ */
 @org.adempiere.base.Model(table="AD_ImportTemplate")
 public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Persistent
 {
@@ -31,7 +31,7 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20240513L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_ImportTemplate (Properties ctx, int AD_ImportTemplate_ID, String trxName)
@@ -42,8 +42,10 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 			setAD_ImportTemplate_ID (0);
 			setAD_Tab_ID (0);
 			setAD_Window_ID (0);
-			setCharacterSet (null);
 			setCSVHeader (null);
+			setCharacterSet (null);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setImportTemplateType (null);
 // CSV
 			setName (null);
@@ -63,8 +65,10 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 			setAD_ImportTemplate_ID (0);
 			setAD_Tab_ID (0);
 			setAD_Window_ID (0);
-			setCharacterSet (null);
 			setCSVHeader (null);
+			setCharacterSet (null);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setImportTemplateType (null);
 // CSV
 			setName (null);
@@ -84,8 +88,10 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 			setAD_ImportTemplate_ID (0);
 			setAD_Tab_ID (0);
 			setAD_Window_ID (0);
-			setCharacterSet (null);
 			setCSVHeader (null);
+			setCharacterSet (null);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setImportTemplateType (null);
 // CSV
 			setName (null);
@@ -105,8 +111,10 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 			setAD_ImportTemplate_ID (0);
 			setAD_Tab_ID (0);
 			setAD_Window_ID (0);
-			setCharacterSet (null);
 			setCSVHeader (null);
+			setCharacterSet (null);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setImportTemplateType (null);
 // CSV
 			setName (null);
@@ -237,21 +245,6 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 		return ii.intValue();
 	}
 
-	/** Set Character Set.
-		@param CharacterSet Character Set
-	*/
-	public void setCharacterSet (String CharacterSet)
-	{
-		set_Value (COLUMNNAME_CharacterSet, CharacterSet);
-	}
-
-	/** Get Character Set.
-		@return Character Set	  */
-	public String getCharacterSet()
-	{
-		return (String)get_Value(COLUMNNAME_CharacterSet);
-	}
-
 	/** Set CSV Alias Header.
 		@param CSVAliasHeader CSV Alias Header
 	*/
@@ -282,6 +275,21 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 		return (String)get_Value(COLUMNNAME_CSVHeader);
 	}
 
+	/** Set Character Set.
+		@param CharacterSet Character Set
+	*/
+	public void setCharacterSet (String CharacterSet)
+	{
+		set_Value (COLUMNNAME_CharacterSet, CharacterSet);
+	}
+
+	/** Get Character Set.
+		@return Character Set	  */
+	public String getCharacterSet()
+	{
+		return (String)get_Value(COLUMNNAME_CharacterSet);
+	}
+
 	/** Set Description.
 		@param Description Optional short description of the record
 	*/
@@ -296,6 +304,25 @@ public class X_AD_ImportTemplate extends PO implements I_AD_ImportTemplate, I_Pe
 	public String getDescription()
 	{
 		return (String)get_Value(COLUMNNAME_Description);
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** ImportTemplateType AD_Reference_ID=200268 */

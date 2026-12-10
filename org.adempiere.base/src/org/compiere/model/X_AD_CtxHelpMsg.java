@@ -30,7 +30,7 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_CtxHelpMsg (Properties ctx, int AD_CtxHelpMsg_ID, String trxName)
@@ -38,8 +38,10 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
       super (ctx, AD_CtxHelpMsg_ID, trxName);
       /** if (AD_CtxHelpMsg_ID == 0)
         {
-			setAD_CtxHelp_ID (0);
 			setAD_CtxHelpMsg_ID (0);
+			setAD_CtxHelp_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setMsgText (null);
         } */
     }
@@ -50,8 +52,10 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
       super (ctx, AD_CtxHelpMsg_ID, trxName, virtualColumns);
       /** if (AD_CtxHelpMsg_ID == 0)
         {
-			setAD_CtxHelp_ID (0);
 			setAD_CtxHelpMsg_ID (0);
+			setAD_CtxHelp_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setMsgText (null);
         } */
     }
@@ -62,8 +66,10 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
       super (ctx, AD_CtxHelpMsg_UU, trxName);
       /** if (AD_CtxHelpMsg_UU == null)
         {
-			setAD_CtxHelp_ID (0);
 			setAD_CtxHelpMsg_ID (0);
+			setAD_CtxHelp_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setMsgText (null);
         } */
     }
@@ -74,8 +80,10 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
       super (ctx, AD_CtxHelpMsg_UU, trxName, virtualColumns);
       /** if (AD_CtxHelpMsg_UU == null)
         {
-			setAD_CtxHelp_ID (0);
 			setAD_CtxHelpMsg_ID (0);
+			setAD_CtxHelp_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setMsgText (null);
         } */
     }
@@ -107,33 +115,6 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
         .append(get_ID()).append("]");
       return sb.toString();
     }
-
-	public org.compiere.model.I_AD_CtxHelp getAD_CtxHelp() throws RuntimeException
-	{
-		return (org.compiere.model.I_AD_CtxHelp)MTable.get(getCtx(), org.compiere.model.I_AD_CtxHelp.Table_ID)
-			.getPO(getAD_CtxHelp_ID(), get_TrxName());
-	}
-
-	/** Set Context Help.
-		@param AD_CtxHelp_ID Context Help
-	*/
-	public void setAD_CtxHelp_ID (int AD_CtxHelp_ID)
-	{
-		if (AD_CtxHelp_ID < 1)
-			set_ValueNoCheck (COLUMNNAME_AD_CtxHelp_ID, null);
-		else
-			set_ValueNoCheck (COLUMNNAME_AD_CtxHelp_ID, Integer.valueOf(AD_CtxHelp_ID));
-	}
-
-	/** Get Context Help.
-		@return Context Help	  */
-	public int getAD_CtxHelp_ID()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_AD_CtxHelp_ID);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
 
 	/** Set Context Help Message.
 		@param AD_CtxHelpMsg_ID Context Help Message
@@ -169,6 +150,52 @@ public class X_AD_CtxHelpMsg extends PO implements I_AD_CtxHelpMsg, I_Persistent
 	public String getAD_CtxHelpMsg_UU()
 	{
 		return (String)get_Value(COLUMNNAME_AD_CtxHelpMsg_UU);
+	}
+
+	public org.compiere.model.I_AD_CtxHelp getAD_CtxHelp() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_CtxHelp)MTable.get(getCtx(), org.compiere.model.I_AD_CtxHelp.Table_ID)
+			.getPO(getAD_CtxHelp_ID(), get_TrxName());
+	}
+
+	/** Set Context Help.
+		@param AD_CtxHelp_ID Context Help
+	*/
+	public void setAD_CtxHelp_ID (int AD_CtxHelp_ID)
+	{
+		if (AD_CtxHelp_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_AD_CtxHelp_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_AD_CtxHelp_ID, Integer.valueOf(AD_CtxHelp_ID));
+	}
+
+	/** Get Context Help.
+		@return Context Help	  */
+	public int getAD_CtxHelp_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_AD_CtxHelp_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** Set Message Text.

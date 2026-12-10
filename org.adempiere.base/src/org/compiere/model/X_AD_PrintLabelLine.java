@@ -31,7 +31,7 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_PrintLabelLine (Properties ctx, int AD_PrintLabelLine_ID, String trxName)
@@ -40,8 +40,10 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
       /** if (AD_PrintLabelLine_ID == 0)
         {
 			setAD_LabelPrinterFunction_ID (0);
-			setAD_PrintLabel_ID (0);
 			setAD_PrintLabelLine_ID (0);
+			setAD_PrintLabel_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setLabelFormatType (null);
 // F
 			setName (null);
@@ -58,8 +60,10 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
       /** if (AD_PrintLabelLine_ID == 0)
         {
 			setAD_LabelPrinterFunction_ID (0);
-			setAD_PrintLabel_ID (0);
 			setAD_PrintLabelLine_ID (0);
+			setAD_PrintLabel_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setLabelFormatType (null);
 // F
 			setName (null);
@@ -76,8 +80,10 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
       /** if (AD_PrintLabelLine_UU == null)
         {
 			setAD_LabelPrinterFunction_ID (0);
-			setAD_PrintLabel_ID (0);
 			setAD_PrintLabelLine_ID (0);
+			setAD_PrintLabel_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setLabelFormatType (null);
 // F
 			setName (null);
@@ -94,8 +100,10 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
       /** if (AD_PrintLabelLine_UU == null)
         {
 			setAD_LabelPrinterFunction_ID (0);
-			setAD_PrintLabel_ID (0);
 			setAD_PrintLabelLine_ID (0);
+			setAD_PrintLabel_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setLabelFormatType (null);
 // F
 			setName (null);
@@ -189,34 +197,6 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
 		return ii.intValue();
 	}
 
-	public org.compiere.model.I_AD_PrintLabel getAD_PrintLabel() throws RuntimeException
-	{
-		return (org.compiere.model.I_AD_PrintLabel)MTable.get(getCtx(), org.compiere.model.I_AD_PrintLabel.Table_ID)
-			.getPO(getAD_PrintLabel_ID(), get_TrxName());
-	}
-
-	/** Set Print Label.
-		@param AD_PrintLabel_ID Label Format to print
-	*/
-	public void setAD_PrintLabel_ID (int AD_PrintLabel_ID)
-	{
-		if (AD_PrintLabel_ID < 1)
-			set_ValueNoCheck (COLUMNNAME_AD_PrintLabel_ID, null);
-		else
-			set_ValueNoCheck (COLUMNNAME_AD_PrintLabel_ID, Integer.valueOf(AD_PrintLabel_ID));
-	}
-
-	/** Get Print Label.
-		@return Label Format to print
-	  */
-	public int getAD_PrintLabel_ID()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_AD_PrintLabel_ID);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
-
 	/** Set Print Label Line.
 		@param AD_PrintLabelLine_ID Print Label Line Format
 	*/
@@ -252,6 +232,53 @@ public class X_AD_PrintLabelLine extends PO implements I_AD_PrintLabelLine, I_Pe
 	public String getAD_PrintLabelLine_UU()
 	{
 		return (String)get_Value(COLUMNNAME_AD_PrintLabelLine_UU);
+	}
+
+	public org.compiere.model.I_AD_PrintLabel getAD_PrintLabel() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_PrintLabel)MTable.get(getCtx(), org.compiere.model.I_AD_PrintLabel.Table_ID)
+			.getPO(getAD_PrintLabel_ID(), get_TrxName());
+	}
+
+	/** Set Print Label.
+		@param AD_PrintLabel_ID Label Format to print
+	*/
+	public void setAD_PrintLabel_ID (int AD_PrintLabel_ID)
+	{
+		if (AD_PrintLabel_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_AD_PrintLabel_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_AD_PrintLabel_ID, Integer.valueOf(AD_PrintLabel_ID));
+	}
+
+	/** Get Print Label.
+		@return Label Format to print
+	  */
+	public int getAD_PrintLabel_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_AD_PrintLabel_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** LabelFormatType AD_Reference_ID=280 */

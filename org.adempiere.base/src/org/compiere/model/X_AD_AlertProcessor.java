@@ -32,7 +32,7 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_AlertProcessor (Properties ctx, int AD_AlertProcessor_ID, String trxName)
@@ -42,6 +42,8 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
         {
 			setAD_AlertProcessor_ID (0);
 			setAD_Schedule_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -57,6 +59,8 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
         {
 			setAD_AlertProcessor_ID (0);
 			setAD_Schedule_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -72,6 +76,8 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
         {
 			setAD_AlertProcessor_ID (0);
 			setAD_Schedule_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -87,6 +93,8 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
         {
 			setAD_AlertProcessor_ID (0);
 			setAD_Schedule_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -232,6 +240,25 @@ public class X_AD_AlertProcessor extends PO implements I_AD_AlertProcessor, I_Pe
 	public String getDescription()
 	{
 		return (String)get_Value(COLUMNNAME_Description);
+	}
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
 	}
 
 	/** Set Days to keep Log.

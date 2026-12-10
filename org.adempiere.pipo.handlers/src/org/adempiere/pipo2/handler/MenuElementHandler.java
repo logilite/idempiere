@@ -308,10 +308,21 @@ public class MenuElementHandler extends AbstractElementHandler {
 		} else {
 			boolean createElement = isPackOutElement(ctx, m_Menu);
 			if (createElement) {
-				startMenuElement(ctx, document, m_Menu);
-			}
-			if (isExportMenuEntityType(ctx, m_Menu)) {
-				packoutTableAttibute(document, m_Menu, ctx.packOut);
+				verifyPackOutRequirement(m_Menu);
+				AttributesImpl atts = new AttributesImpl();
+				addTypeName(atts, "table");
+				document.startElement("", "", I_AD_Menu.Table_Name, atts);
+				createMenuBinding(ctx, document, m_Menu);
+
+				PackOut packOut = ctx.packOut;
+				packOut.getCtx().ctx.put("Table_Name",X_AD_Menu.Table_Name);
+				try {
+					new CommonTranslationHandler().packOut(packOut,document,null,m_Menu.get_ID());
+				} catch(Exception e) {
+					if (log.isLoggable(Level.INFO)) log.info(e.toString());
+				}
+
+				packoutTableAttibute(document, m_Menu, packOut);
 			}
 
 			createModule(ctx, document, AD_Menu_ID);
@@ -363,9 +374,19 @@ public class MenuElementHandler extends AbstractElementHandler {
 				X_AD_Menu m_Menu = new X_AD_Menu(ctx.ctx, rs.getInt("AD_Menu_ID"), null);
 				boolean createElement = isPackOutElement(ctx, m_Menu);
 				if (createElement) {
-					startMenuElement(ctx, document, m_Menu);
-				}
-				if (isExportMenuEntityType(ctx, m_Menu)) {
+					verifyPackOutRequirement(m_Menu);
+					AttributesImpl atts = new AttributesImpl();
+					addTypeName(atts, "table");
+					document.startElement("", "", I_AD_Menu.Table_Name, atts);
+					createMenuBinding(ctx, document, m_Menu);
+
+					packOut.getCtx().ctx.put("Table_Name",X_AD_Menu.Table_Name);
+					try {
+						new CommonTranslationHandler().packOut(packOut,document,null,m_Menu.get_ID());
+					} catch(Exception e) {
+						if (log.isLoggable(Level.INFO)) log.info(e.toString());
+					}
+
 					packoutTableAttibute(document, m_Menu, packOut);
 				}
 
@@ -443,9 +464,11 @@ public class MenuElementHandler extends AbstractElementHandler {
 						null);
 				boolean createElement = isPackOutElement(ctx, m_Menu);
 				if (createElement) {
-					startMenuElement(ctx, document, m_Menu);
-				}
-				if (isExportMenuEntityType(ctx, m_Menu)) {
+					verifyPackOutRequirement(m_Menu);
+					AttributesImpl atts = new AttributesImpl();
+					addTypeName(atts, "table");
+					document.startElement("", "", I_AD_Menu.Table_Name, atts);
+					createMenuBinding(ctx, document, m_Menu);
 					packoutTableAttibute(document, m_Menu, packOut);
 				}
 				if (rs.getInt("AD_WINDOW_ID") > 0

@@ -411,22 +411,34 @@ public class MWFProcess extends X_AD_WF_Process
 		last.setProcessed(true);
 		last.saveEx();
 
-		String nextOption = lastPO != null ? (String) lastPO.get_Attribute(MWFActivity.WF_Activity_Next_Node_Action) : null;
+		String nextAction = lastPO != null ? (String) lastPO.get_Attribute(MWFActivity.WF_Activity_Next_Node_Action) : null;
+		/**
+		 * Controls whether the workflow automatically advances to a valid next node after an
+		 * option node finishes executing.
+		 *
+		 * <p>By default, completing a workflow action automatically moves to the next valid node
+		 * when Transition is not configured as an Option. When Transition is configured as an
+		 * Option, that automatic advancement does not happen on its own, and the option setup
+		 * cannot be removed because validation logic depends on it. This flag marks when the
+		 * selected option node has already been processed so subsequent or recursive flow calls
+		 * advance to the next valid node as usual, rather than repeating the option handling.</p>
+		 */
+		boolean isNextActionDone = Util.isEmpty(nextAction,	true) ? true: Boolean.TRUE.equals(lastPO.get_Attribute(MWFActivity.WF_Next_Node_Action_Completed));
 		//	Start next activity
 		String split = last.getNode().getSplitElement();
 		for (int i = 0; i < transitions.length; i++)
 		{
-			if (!Util.isEmpty(nextOption) && !nextOption.equalsIgnoreCase(transitions[i].getValue()))
+			if (!isNextActionDone && !Util.isEmpty(nextAction) && !nextAction.equalsIgnoreCase(transitions[i].getValue()))
 			{
 				if (log.isLoggable(Level.FINE))
-					log.fine("Skipping transition " + transitions[i] + " - option mismatch: " + nextOption + " vs " + transitions[i].getValue());
+					log.fine("Skipping transition " + transitions[i] + " - option mismatch: " + nextAction + " vs " + transitions[i].getValue());
 				continue;
 			}
 
 			//	Is this a valid transition?
 			if (!transitions[i].isValidFor(last))
 				continue;
-
+			
 			//	Start new Activity...
 			MWFActivity activity = new MWFActivity (this, transitions[i].getAD_WF_Next_ID(), lastPO);
 			/**
@@ -441,6 +453,9 @@ public class MWFProcess extends X_AD_WF_Process
 					continue;
 				}
 			}
+
+			if (lastPO != null)
+				lastPO.set_Attribute(MWFActivity.WF_Next_Node_Action_Completed, true);
 			
 			activity.set_TrxName(trxName);
 			activity.run();

@@ -651,7 +651,10 @@ public class WDocActionPanel extends Window implements EventListener <Event>, Di
 		if (nodeVarForm != null)
 			nodeVarForm.updateContext(newValue, MWFActivity.WF_Activity_Next_Node_Action);
 		if (m_activity != null && m_activity.getPO() != null)
+		{
 			m_activity.getPO().set_Attribute(MWFActivity.WF_Activity_Next_Node_Action, newValue);
+			m_activity.getPO().set_Attribute(MWFActivity.WF_Next_Node_Action_Completed, false);
+		}
 	}
 
 	/**

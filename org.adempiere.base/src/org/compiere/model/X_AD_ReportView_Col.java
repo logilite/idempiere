@@ -31,7 +31,7 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_ReportView_Col (Properties ctx, int AD_ReportView_Col_ID, String trxName)
@@ -41,6 +41,8 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
         {
 			setAD_ReportView_Col_ID (0);
 			setAD_ReportView_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFunctionColumn (null);
 			setIsGroupFunction (false);
         } */
@@ -54,6 +56,8 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
         {
 			setAD_ReportView_Col_ID (0);
 			setAD_ReportView_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFunctionColumn (null);
 			setIsGroupFunction (false);
         } */
@@ -67,6 +71,8 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
         {
 			setAD_ReportView_Col_ID (0);
 			setAD_ReportView_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFunctionColumn (null);
 			setIsGroupFunction (false);
         } */
@@ -80,6 +86,8 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
         {
 			setAD_ReportView_Col_ID (0);
 			setAD_ReportView_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFunctionColumn (null);
 			setIsGroupFunction (false);
         } */
@@ -212,6 +220,25 @@ public class X_AD_ReportView_Col extends PO implements I_AD_ReportView_Col, I_Pe
     {
         return new KeyNamePair(get_ID(), String.valueOf(getAD_ReportView_ID()));
     }
+
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
+	}
 
 	/** Set Function Column.
 		@param FunctionColumn Overwrite Column with Function 

@@ -32,7 +32,7 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_Scheduler (Properties ctx, int AD_Scheduler_ID, String trxName)
@@ -43,6 +43,8 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 			setAD_Process_ID (0);
 			setAD_Schedule_ID (0);
 			setAD_Scheduler_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -59,6 +61,8 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 			setAD_Process_ID (0);
 			setAD_Schedule_ID (0);
 			setAD_Scheduler_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -75,6 +79,8 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 			setAD_Process_ID (0);
 			setAD_Schedule_ID (0);
 			setAD_Scheduler_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -91,6 +97,8 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 			setAD_Process_ID (0);
 			setAD_Schedule_ID (0);
 			setAD_Scheduler_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setKeepLogDays (0);
 // 7
 			setName (null);
@@ -247,26 +255,26 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 	}
 
 	public org.compiere.model.I_AD_Session getAD_Session() throws RuntimeException
-    {
-		return (org.compiere.model.I_AD_Session)MTable.get(getCtx(), org.compiere.model.I_AD_Session.Table_Name)
-			.getPO(getAD_Session_ID(), get_TrxName());	}
+	{
+		return (org.compiere.model.I_AD_Session)MTable.get(getCtx(), org.compiere.model.I_AD_Session.Table_ID)
+			.getPO(getAD_Session_ID(), get_TrxName());
+	}
 
 	/** Set Session.
-		@param AD_Session_ID 
-		User Session Online or Web
-	  */
+		@param AD_Session_ID User Session Online or Web
+	*/
 	public void setAD_Session_ID (int AD_Session_ID)
 	{
-		if (AD_Session_ID < 1) 
+		if (AD_Session_ID < 1)
 			set_ValueNoCheck (COLUMNNAME_AD_Session_ID, null);
-		else 
+		else
 			set_ValueNoCheck (COLUMNNAME_AD_Session_ID, Integer.valueOf(AD_Session_ID));
 	}
 
 	/** Get Session.
 		@return User Session Online or Web
 	  */
-	public int getAD_Session_ID () 
+	public int getAD_Session_ID()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_AD_Session_ID);
 		if (ii == null)
@@ -350,6 +358,25 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 		return (String)get_Value(COLUMNNAME_Description);
 	}
 
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
+	}
+
 	/** Set Days to keep Log.
 		@param KeepLogDays Number of days to keep the log entries
 	*/
@@ -415,6 +442,34 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 		return false;
 	}
 
+	public org.compiere.model.I_R_MailText getR_MailText() throws RuntimeException
+	{
+		return (org.compiere.model.I_R_MailText)MTable.get(getCtx(), org.compiere.model.I_R_MailText.Table_ID)
+			.getPO(getR_MailText_ID(), get_TrxName());
+	}
+
+	/** Set Mail Template.
+		@param R_MailText_ID Text templates for mailings
+	*/
+	public void setR_MailText_ID (int R_MailText_ID)
+	{
+		if (R_MailText_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_R_MailText_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_R_MailText_ID, Integer.valueOf(R_MailText_ID));
+	}
+
+	/** Get Mail Template.
+		@return Text templates for mailings
+	  */
+	public int getR_MailText_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_R_MailText_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
 	/** Set Record ID.
 		@param Record_ID Direct internal record ID
 	*/
@@ -463,34 +518,6 @@ public class X_AD_Scheduler extends PO implements I_AD_Scheduler, I_Persistent
 	public String getReportOutputType()
 	{
 		return (String)get_Value(COLUMNNAME_ReportOutputType);
-	}
-
-	public org.compiere.model.I_R_MailText getR_MailText() throws RuntimeException
-	{
-		return (org.compiere.model.I_R_MailText)MTable.get(getCtx(), org.compiere.model.I_R_MailText.Table_ID)
-			.getPO(getR_MailText_ID(), get_TrxName());
-	}
-
-	/** Set Mail Template.
-		@param R_MailText_ID Text templates for mailings
-	*/
-	public void setR_MailText_ID (int R_MailText_ID)
-	{
-		if (R_MailText_ID < 1)
-			set_ValueNoCheck (COLUMNNAME_R_MailText_ID, null);
-		else
-			set_ValueNoCheck (COLUMNNAME_R_MailText_ID, Integer.valueOf(R_MailText_ID));
-	}
-
-	/** Get Mail Template.
-		@return Text templates for mailings
-	  */
-	public int getR_MailText_ID()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_R_MailText_ID);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
 	}
 
 	/** Set Scheduler State.

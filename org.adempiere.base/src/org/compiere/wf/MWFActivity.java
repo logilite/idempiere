@@ -106,6 +106,9 @@ public class MWFActivity extends X_AD_WF_Activity implements Runnable
 	/** Attribute name for assigned workflow Next Node */
 	public static final String	WF_Activity_Next_Node_Action		= "WF_Next_Node_Action";
 
+	/** Attribute name for assigned workflow Next Node Action Completed */
+	public static final String	WF_Next_Node_Action_Completed			= "WF_Next_Node_Action_Completed";
+
 	public static final String	SUBSTITUTE_SUBQUERY 				= "COLUMN IN (SELECT AD_User_ID FROM AD_User_Substitute  WHERE Substitute_ID = ?  AND (ValidFrom IS NULL OR ValidFrom <= CURRENT_DATE)  AND (ValidTo IS NULL OR ValidTo >= CURRENT_DATE) AND IsActive = 'Y')";
 
 	private static final String	TableAttribute_AD_WF_Activity_Summary	= "AD_WF_Activity_Summary";

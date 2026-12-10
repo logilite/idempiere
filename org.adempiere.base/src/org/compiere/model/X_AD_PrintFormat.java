@@ -31,7 +31,7 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261202L;
 
     /** Standard Constructor */
     public X_AD_PrintFormat (Properties ctx, int AD_PrintFormat_ID, String trxName)
@@ -45,6 +45,8 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 // 0
 			setAD_PrintPaper_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFooterMargin (0);
 			setHeaderMargin (0);
 			setIsBreakPagePerRecord (false);
@@ -75,12 +77,18 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 // 0
 			setAD_PrintPaper_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFooterMargin (0);
 			setHeaderMargin (0);
 			setIsBreakPagePerRecord (false);
 // N
 			setIsDefault (false);
 			setIsForm (false);
+			setIsPrinterPreview (false);
+// N
+			setIsShowSummaryMultipleRowOnly (false);
+// N
 			setIsStandardHeaderFooter (true);
 // Y
 			setIsTableBased (true);
@@ -101,12 +109,18 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 // 0
 			setAD_PrintPaper_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFooterMargin (0);
 			setHeaderMargin (0);
 			setIsBreakPagePerRecord (false);
 // N
 			setIsDefault (false);
 			setIsForm (false);
+			setIsPrinterPreview (false);
+// N
+			setIsShowSummaryMultipleRowOnly (false);
+// N
 			setIsStandardHeaderFooter (true);
 // Y
 			setIsTableBased (true);
@@ -127,12 +141,18 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 // 0
 			setAD_PrintPaper_ID (0);
 			setAD_Table_ID (0);
+			setEntityType (null);
+// @SQL=SELECT CASE WHEN '@P|AdempiereSys:N@'='Y' THEN 'D' ELSE get_sysconfig('DEFAULT_ENTITYTYPE','U',0,0) END FROM Dual
 			setFooterMargin (0);
 			setHeaderMargin (0);
 			setIsBreakPagePerRecord (false);
 // N
 			setIsDefault (false);
 			setIsForm (false);
+			setIsPrinterPreview (false);
+// N
+			setIsShowSummaryMultipleRowOnly (false);
+// N
 			setIsStandardHeaderFooter (true);
 // Y
 			setIsTableBased (true);
@@ -460,6 +480,25 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 		return (String)get_Value(COLUMNNAME_Description);
 	}
 
+	/** EntityType AD_Reference_ID=389 */
+	public static final int ENTITYTYPE_AD_Reference_ID=389;
+	/** Set Entity Type.
+		@param EntityType Dictionary Entity Type; Determines ownership and synchronization
+	*/
+	public void setEntityType (String EntityType)
+	{
+
+		set_Value (COLUMNNAME_EntityType, EntityType);
+	}
+
+	/** Get Entity Type.
+		@return Dictionary Entity Type; Determines ownership and synchronization
+	  */
+	public String getEntityType()
+	{
+		return (String)get_Value(COLUMNNAME_EntityType);
+	}
+
 	/** Set File Name Pattern.
 		@param FileNamePattern File Name Pattern
 	*/
@@ -582,34 +621,32 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 		return false;
 	}
 
-	/** Set Direct Printer Preview.
-		@param IsPrinterPreview 
-		Open Printer Preview dialog box directly if the report is PDF type
-	  */
+	/** Set Direct Printer Print Preview.
+		@param IsPrinterPreview Open Printer Print Preview dialog box directly if the report is PDF type
+	*/
 	public void setIsPrinterPreview (boolean IsPrinterPreview)
 	{
 		set_Value (COLUMNNAME_IsPrinterPreview, Boolean.valueOf(IsPrinterPreview));
 	}
 
-	/** Get Direct Printer Preview.
-		@return Open Printer Preview dialog box directly if the report is PDF type
+	/** Get Direct Printer Print Preview.
+		@return Open Printer Print Preview dialog box directly if the report is PDF type
 	  */
-	public boolean isPrinterPreview () 
+	public boolean isPrinterPreview()
 	{
 		Object oo = get_Value(COLUMNNAME_IsPrinterPreview);
-		if (oo != null) 
+		if (oo != null)
 		{
-			 if (oo instanceof Boolean) 
-				 return ((Boolean)oo).booleanValue(); 
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
 			return "Y".equals(oo);
 		}
 		return false;
 	}
 
 	/** Set Show Summary Multiple Row Only.
-		@param IsShowSummaryMultipleRowOnly 
-		Show Summary Line For Multiple Row Only
-	  */
+		@param IsShowSummaryMultipleRowOnly Show Summary Line For Multiple Row Only
+	*/
 	public void setIsShowSummaryMultipleRowOnly (boolean IsShowSummaryMultipleRowOnly)
 	{
 		set_Value (COLUMNNAME_IsShowSummaryMultipleRowOnly, Boolean.valueOf(IsShowSummaryMultipleRowOnly));
@@ -618,13 +655,13 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 	/** Get Show Summary Multiple Row Only.
 		@return Show Summary Line For Multiple Row Only
 	  */
-	public boolean isShowSummaryMultipleRowOnly () 
+	public boolean isShowSummaryMultipleRowOnly()
 	{
 		Object oo = get_Value(COLUMNNAME_IsShowSummaryMultipleRowOnly);
-		if (oo != null) 
+		if (oo != null)
 		{
-			 if (oo instanceof Boolean) 
-				 return ((Boolean)oo).booleanValue(); 
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
 			return "Y".equals(oo);
 		}
 		return false;
@@ -745,7 +782,8 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 	}
 
 	/** Set Record Limit.
-		@param RecordLimit Record Limit	  */
+		@param RecordLimit Record Limit
+	*/
 	public void setRecordLimit (int RecordLimit)
 	{
 		set_Value (COLUMNNAME_RecordLimit, Integer.valueOf(RecordLimit));
@@ -753,7 +791,7 @@ public class X_AD_PrintFormat extends PO implements I_AD_PrintFormat, I_Persiste
 
 	/** Get Record Limit.
 		@return Record Limit	  */
-	public int getRecordLimit () 
+	public int getRecordLimit()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_RecordLimit);
 		if (ii == null)
