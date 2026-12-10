@@ -73,52 +73,95 @@ public class MenuElementHandler extends AbstractElementHandler {
 			return;
 		}
 		element.recordId = mMenu.get_ID();
-		if (!mMenu.is_new() && !mMenu.is_Changed())
+		boolean menuChanged = mMenu.is_new() || mMenu.is_Changed();
+
+		Element parentElement = element.properties.get("Parent_ID");
+		String strSeqNo = getStringValue(element, "SeqNo");
+		boolean hasPlacement = parentElement != null || strSeqNo != null;
+
+		int parentId = 0;
+		if (parentElement != null) {
+			parentId = ReferenceUtils.resolveReferenceAsInt(ctx.ctx, parentElement, getTrxName(ctx));
+			if (parentId < 0) {
+				element.defer = true;
+				element.unresolved = "Parent_ID";
+				return;
+			}
+		}
+		Integer seqNo = strSeqNo != null ? Integer.valueOf(strSeqNo) : null;
+
+		int AD_Tree_ID = getDefaultMenuTreeId();
+		boolean hasTreeNode = false;
+		int oldParentId = 0;
+		int oldSeqNo = 0;
+		boolean oldSeqWasNull = false;
+		if (!mMenu.is_new() && AD_Tree_ID > 0 && hasPlacement) {
+			final String treeSql = "SELECT Parent_ID, SeqNo FROM AD_TreeNodeMM WHERE AD_Tree_ID=? AND Node_ID=?";
+			PreparedStatement pstmt = null;
+			ResultSet rs = null;
+			try {
+				pstmt = DB.prepareStatement(treeSql, getTrxName(ctx));
+				pstmt.setInt(1, AD_Tree_ID);
+				pstmt.setInt(2, mMenu.getAD_Menu_ID());
+				rs = pstmt.executeQuery();
+				if (rs.next()) {
+					hasTreeNode = true;
+					oldParentId = rs.getInt("Parent_ID");
+					oldSeqNo = rs.getInt("SeqNo");
+					oldSeqWasNull = rs.wasNull();
+				}
+			} catch (SQLException e) {
+				throw new DBException(e);
+			} finally {
+				DB.close(rs, pstmt);
+			}
+		}
+
+		int targetSeqNo = seqNo != null ? seqNo : (hasTreeNode && !oldSeqWasNull ? oldSeqNo : 0);
+		boolean placementChanged = AD_Tree_ID > 0
+				&& (mMenu.is_new()
+						|| (hasPlacement
+								&& (!hasTreeNode || oldParentId != parentId || oldSeqWasNull || oldSeqNo != targetSeqNo)));
+
+		if (!menuChanged && !placementChanged)
 			return;
 
 		X_AD_Package_Imp_Detail impDetail = createImportDetail(ctx, element.qName, X_AD_Menu.Table_Name,
 				X_AD_Menu.Table_ID);
-		String action = null;
-		if (!mMenu.is_new()) {
-			backupRecord(ctx, impDetail.getAD_Package_Imp_Detail_ID(), X_AD_Menu.Table_Name, mMenu);
-			action = "Update";
+		String action = mMenu.is_new() ? "New" : "Update";
+		if (menuChanged) {
+			if (!mMenu.is_new()) {
+				backupRecord(ctx, impDetail.getAD_Package_Imp_Detail_ID(), X_AD_Menu.Table_Name, mMenu);
+			}
+			if (mMenu.save(getTrxName(ctx)) == true) {
+				try {
+					logImportDetail(ctx, impDetail, 1, mMenu.getName(), mMenu
+							.get_ID(), action);
+					element.recordId = mMenu.get_ID();
+				} catch (SAXException e) {
+					if (log.isLoggable(Level.INFO)) log.info("setmenu:" + e);
+				}
+			} else {
+				try {
+					logImportDetail(ctx, impDetail, 0, mMenu.getName(), mMenu
+							.get_ID(), action);
+				} catch (SAXException e) {
+					if (log.isLoggable(Level.INFO)) log.info("setmenu:" + e);
+				}
+			}
 		} else {
-			action = "New";
-		}
-		if (mMenu.save(getTrxName(ctx)) == true) {
 			try {
 				logImportDetail(ctx, impDetail, 1, mMenu.getName(), mMenu
 						.get_ID(), action);
-				element.recordId = mMenu.get_ID();
-			} catch (SAXException e) {
-				if (log.isLoggable(Level.INFO)) log.info("setmenu:" + e);
-			}
-		} else {
-			try {
-				logImportDetail(ctx, impDetail, 0, mMenu.getName(), mMenu
-						.get_ID(), action);
 			} catch (SAXException e) {
 				if (log.isLoggable(Level.INFO)) log.info("setmenu:" + e);
 			}
 		}
 
-		Element parentElement = element.properties.get("Parent_ID");
-		int parentId = 0;
-		if (parentElement != null) {
-			parentId = ReferenceUtils.resolveReferenceAsInt(ctx.ctx, parentElement, getTrxName(ctx));
-		}
-
-			String strSeqNo = getStringValue(element, "SeqNo");
-			int seqNo = 0;
-			if (strSeqNo != null)
-				seqNo = Integer.valueOf(strSeqNo);
-
-			int AD_Tree_ID = getDefaultMenuTreeId();
-
-			final String sql1 = "SELECT COUNT(Node_ID) FROM AD_TREENODEMM WHERE AD_Tree_ID=? AND Node_ID=?";
-			int countRecords = DB.getSQLValueEx(getTrxName(ctx), sql1, AD_Tree_ID, mMenu.getAD_Menu_ID());
-			if (countRecords > 0) {
+		if (placementChanged && mMenu.getAD_Menu_ID() > 0) {
+			if (hasTreeNode) {
 				int oldseqNo = 0;
+				int oldparentId = 0;
 				final String sql2 = "SELECT * FROM AD_TREENODEMM WHERE AD_Tree_ID=? AND Node_ID=?";
 				PreparedStatement pstmt = null;
 				ResultSet rs = null;
@@ -154,7 +197,8 @@ public class MenuElementHandler extends AbstractElementHandler {
 						}
 						oldseqNo = rs.getInt("SeqNo");
 						if (rs.wasNull())
-							oldseqNo = seqNo;
+							oldseqNo = targetSeqNo;
+						oldparentId = rs.getInt("Parent_ID");
 					}
 	
 				} catch (SQLException e) {
@@ -162,22 +206,23 @@ public class MenuElementHandler extends AbstractElementHandler {
 				} finally {
 					DB.close(rs, pstmt);
 				}
-				if (seqNo != oldseqNo) {
-					String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + seqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
+				if (targetSeqNo != oldseqNo || parentId != oldparentId) {
+					String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + targetSeqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
 					DB.executeUpdateEx(updateSeqNo, getTrxName(ctx));
 				}
 				final String updateSQL = "UPDATE AD_TREENODEMM SET Parent_ID=?, SeqNo=? WHERE AD_Tree_ID=? AND Node_ID=?";
-				DB.executeUpdateEx(updateSQL, new Object[] {parentId, seqNo, AD_Tree_ID, mMenu.getAD_Menu_ID()}, getTrxName(ctx));
+				DB.executeUpdateEx(updateSQL, new Object[] {parentId, targetSeqNo, AD_Tree_ID, mMenu.getAD_Menu_ID()}, getTrxName(ctx));
 			} else {
-				String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + seqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
+				String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + targetSeqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
 				DB.executeUpdateEx(updateSeqNo, getTrxName(ctx));
 				X_AD_TreeNodeMM nmm = new X_AD_TreeNodeMM(ctx.ctx, 0, getTrxName(ctx));
 				nmm.set_ValueOfColumn(X_AD_TreeNodeMM.COLUMNNAME_Parent_ID, parentId);
-				nmm.setSeqNo(seqNo);
+				nmm.setSeqNo(targetSeqNo);
 				nmm.setAD_Tree_ID(AD_Tree_ID);
 				nmm.setNode_ID(mMenu.getAD_Menu_ID());
 				nmm.saveEx();
 			}
+		}
 	}
 
 	private int getDefaultMenuTreeId() {
@@ -185,8 +230,8 @@ public class MenuElementHandler extends AbstractElementHandler {
 	}
 
 	/**
-	 * Include menus whose AD_Menu record or AD_TreeNodeMM placement changed since From Date,
-	 * while still enforcing the entity type filter.
+	 * Include menus whose AD_Menu record, AD_TreeNodeMM placement, or AD_Menu_Trl
+	 * translation changed since From Date, while still enforcing the entity type filter.
 	 */
 	@Override
 	protected boolean isPackOutElement(PIPOContext ctx, PO element) {
@@ -194,15 +239,26 @@ public class MenuElementHandler extends AbstractElementHandler {
 			return true;
 		}
 		if (element instanceof I_AD_Menu && ctx.packOut.getFromDate() != null) {
-			if (element.get_ColumnIndex("EntityType") >= 0
-					&& !ctx.packOut.isExportEntityType(element.get_Value("EntityType"))) {
+			if (!isExportMenuEntityType(ctx, element)) {
 				return false;
 			}
 			// Tree placement edits (Parent_ID, SeqNo) update AD_TreeNodeMM without touching AD_Menu.Updated
 			Timestamp treeNodeUpdated = getMenuTreeNodeUpdated(ctx, element.get_ID());
-			return treeNodeUpdated != null && treeNodeUpdated.compareTo(ctx.packOut.getFromDate()) >= 0;
+			if (treeNodeUpdated != null && treeNodeUpdated.compareTo(ctx.packOut.getFromDate()) >= 0) {
+				return true;
+			}
+			// Translation edits update AD_Menu_Trl without touching AD_Menu.Updated
+			if (isHandleTranslations(ctx.ctx)) {
+				Timestamp trlUpdated = getMenuTranslationUpdated(ctx, element.get_ID());
+				return trlUpdated != null && trlUpdated.compareTo(ctx.packOut.getFromDate()) >= 0;
+			}
 		}
 		return false;
+	}
+
+	private boolean isExportMenuEntityType(PIPOContext ctx, PO element) {
+		return element.get_ColumnIndex("EntityType") < 0
+				|| ctx.packOut.isExportEntityType(element.get_Value("EntityType"));
 	}
 
 	private Timestamp getMenuTreeNodeUpdated(PIPOContext ctx, int menuId) {
@@ -212,6 +268,28 @@ public class MenuElementHandler extends AbstractElementHandler {
 		}
 		final String sql = "SELECT Updated FROM AD_TreeNodeMM WHERE AD_Tree_ID=? AND Node_ID=?";
 		return DB.getSQLValueTSEx(getTrxName(ctx), sql, adTreeId, menuId);
+	}
+
+	private Timestamp getMenuTranslationUpdated(PIPOContext ctx, int menuId) {
+		final String sql = "SELECT MAX(Updated) FROM AD_Menu_Trl WHERE AD_Menu_ID=?";
+		return DB.getSQLValueTSEx(getTrxName(ctx), sql, menuId);
+	}
+
+	private void startMenuElement(PIPOContext ctx, TransformerHandler document, X_AD_Menu m_Menu)
+			throws SAXException {
+		verifyPackOutRequirement(m_Menu);
+		AttributesImpl atts = new AttributesImpl();
+		addTypeName(atts, "table");
+		document.startElement("", "", I_AD_Menu.Table_Name, atts);
+		createMenuBinding(ctx, document, m_Menu);
+
+		PackOut packOut = ctx.packOut;
+		packOut.getCtx().ctx.put("Table_Name", X_AD_Menu.Table_Name);
+		try {
+			new CommonTranslationHandler().packOut(packOut, document, null, m_Menu.get_ID());
+		} catch (Exception e) {
+			if (log.isLoggable(Level.INFO)) log.info(e.toString());
+		}
 	}
 
 	public void endElement(PIPOContext ctx, Element element) throws SAXException {
@@ -230,21 +308,10 @@ public class MenuElementHandler extends AbstractElementHandler {
 		} else {
 			boolean createElement = isPackOutElement(ctx, m_Menu);
 			if (createElement) {
-				verifyPackOutRequirement(m_Menu);
-				AttributesImpl atts = new AttributesImpl();
-				addTypeName(atts, "table");
-				document.startElement("", "", I_AD_Menu.Table_Name, atts);
-				createMenuBinding(ctx, document, m_Menu);
-
-				PackOut packOut = ctx.packOut;
-				packOut.getCtx().ctx.put("Table_Name",X_AD_Menu.Table_Name);
-				try {
-					new CommonTranslationHandler().packOut(packOut,document,null,m_Menu.get_ID());
-				} catch(Exception e) {
-					if (log.isLoggable(Level.INFO)) log.info(e.toString());
-				}
-
-				packoutTableAttibute(document, m_Menu, packOut);
+				startMenuElement(ctx, document, m_Menu);
+			}
+			if (isExportMenuEntityType(ctx, m_Menu)) {
+				packoutTableAttibute(document, m_Menu, ctx.packOut);
 			}
 
 			createModule(ctx, document, AD_Menu_ID);
@@ -296,19 +363,9 @@ public class MenuElementHandler extends AbstractElementHandler {
 				X_AD_Menu m_Menu = new X_AD_Menu(ctx.ctx, rs.getInt("AD_Menu_ID"), null);
 				boolean createElement = isPackOutElement(ctx, m_Menu);
 				if (createElement) {
-					verifyPackOutRequirement(m_Menu);
-					AttributesImpl atts = new AttributesImpl();
-					addTypeName(atts, "table");
-					document.startElement("", "", I_AD_Menu.Table_Name, atts);
-					createMenuBinding(ctx, document, m_Menu);
-
-					packOut.getCtx().ctx.put("Table_Name",X_AD_Menu.Table_Name);
-					try {
-						new CommonTranslationHandler().packOut(packOut,document,null,m_Menu.get_ID());
-					} catch(Exception e) {
-						if (log.isLoggable(Level.INFO)) log.info(e.toString());
-					}
-
+					startMenuElement(ctx, document, m_Menu);
+				}
+				if (isExportMenuEntityType(ctx, m_Menu)) {
 					packoutTableAttibute(document, m_Menu, packOut);
 				}
 
@@ -386,11 +443,9 @@ public class MenuElementHandler extends AbstractElementHandler {
 						null);
 				boolean createElement = isPackOutElement(ctx, m_Menu);
 				if (createElement) {
-					verifyPackOutRequirement(m_Menu);
-					AttributesImpl atts = new AttributesImpl();
-					addTypeName(atts, "table");
-					document.startElement("", "", I_AD_Menu.Table_Name, atts);
-					createMenuBinding(ctx, document, m_Menu);
+					startMenuElement(ctx, document, m_Menu);
+				}
+				if (isExportMenuEntityType(ctx, m_Menu)) {
 					packoutTableAttibute(document, m_Menu, packOut);
 				}
 				if (rs.getInt("AD_WINDOW_ID") > 0
