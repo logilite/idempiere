@@ -210,6 +210,11 @@ public class Incremental2PackActivator extends AbstractActivator {
 
 	protected boolean packIn(URL packout) {
 		if (packout != null && service != null) {
+			// already installed: skip it, but do not stop the remaining packs of this bundle
+			if (installedPackage(extractVersionString(packout))) {
+				logger.log(Level.WARNING, "The file was previously installed, skipped: " + getName() + " " + packout.getPath());
+				return true;
+			}
 			MSession localSession = null;
 			//Create Session to be able to create records in AD_ChangeLog
 			if (Env.getContextAsInt(Env.getCtx(), Env.AD_SESSION_ID) <= 0) {

@@ -137,8 +137,11 @@ public abstract class AbstractActivator implements BundleActivator, ServiceTrack
 		params.add(clientId);
 		params.add(fileName);
 		if (version != null) {
-			where.append(" AND PK_Version LIKE ?");
-			params.add(version +  "%");
+			// exact version, or the version with a qualifier (e.g. 11.1.9.v20240101);
+			// a plain prefix would make 11.1.9 match 11.1.90 .. 11.1.99
+			where.append(" AND (PK_Version=? OR PK_Version LIKE ?)");
+			params.add(version);
+			params.add(version + ".%");
 		}
 		Query q = new Query(Env.getCtx(), X_AD_Package_Imp.Table_Name, where.toString(), null)
 				.setParameters(params);
