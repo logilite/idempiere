@@ -18,6 +18,8 @@
 package org.adempiere.webui;
 
 import java.lang.ref.WeakReference;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.Locale;
 import java.util.Properties;
@@ -27,7 +29,9 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
 
 import javax.servlet.ServletRequest;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import org.adempiere.base.sso.ISSOPrincipalService;
@@ -44,6 +48,7 @@ import org.adempiere.webui.desktop.FavouriteController;
 import org.adempiere.webui.desktop.IDesktop;
 import org.adempiere.webui.session.SessionContextListener;
 import org.adempiere.webui.session.SessionManager;
+import org.adempiere.webui.sso.filter.SSOWebUIFilter;
 import org.adempiere.webui.theme.ITheme;
 import org.adempiere.webui.theme.ThemeManager;
 import org.adempiere.webui.util.BrowserToken;
@@ -536,6 +541,12 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
 
 	    boolean isSSOLogin = "Y".equals(Env.getContext(Env.getCtx(), Env.IS_SSO_LOGIN));
 		String provider = (String) desktop.getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+		if (isSSOLogin && !Util.isEmpty(provider, true) && !MSysConfig.getBooleanValue(MSysConfig.SSO_SHOW_LOGINPAGE, true))
+		{
+			setCookie(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider, 3600); // 1 hour
+		}
+		
+	    String tenant = (String) desktop.getSession().getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER);
 	    String ssoLogoutURL = null;
 	    if (!isAdminLogin && (isSSOLogin && Util.isEmpty(provider)))
 		{
@@ -567,7 +578,12 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
     		}
     		else
     		{
-    			Executions.sendRedirect("index.zul");
+				String redirect = "index.zul";
+				if (!Util.isEmpty(tenant, true))
+				{
+					redirect += "?tenant=" + URLEncoder.encode(tenant, StandardCharsets.UTF_8);
+				}
+				Executions.sendRedirect(redirect);
     		}
     	}
         
@@ -850,4 +866,19 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
 		}
 		return uploadSetting.toString();
 	}	
+
+	/**
+	 * Set a cookie
+	 * @param name
+	 * @param value
+	 * @param expiry
+	 */
+	private void setCookie(String name, String value, int expiry) {
+		Cookie cookie = new Cookie(name, value);
+		cookie.setSecure(true);
+		cookie.setHttpOnly(true);
+		cookie.setMaxAge(expiry);
+		cookie.setPath(Executions.getCurrent().getContextPath());
+		((HttpServletResponse) Executions.getCurrent().getNativeResponse()).addCookie(cookie);
+	}
 }

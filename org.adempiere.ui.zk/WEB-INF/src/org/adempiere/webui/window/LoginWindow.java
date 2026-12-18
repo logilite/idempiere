@@ -46,6 +46,7 @@ import org.adempiere.webui.panel.RolePanel;
 import org.adempiere.webui.panel.ValidateMFAPanel;
 import org.adempiere.webui.session.SessionContextListener;
 import org.adempiere.webui.session.SessionManager;
+import org.adempiere.webui.sso.filter.SSOWebUIFilter;
 import org.adempiere.webui.theme.ThemeManager;
 import org.adempiere.webui.util.UserPreference;
 import org.adempiere.webui.util.ZkSSOUtils;
@@ -158,7 +159,7 @@ public class LoginWindow extends Window implements EventListener<Event>
 			getDesktop().getSession().setAttribute(Attributes.PREFERRED_LOCALE, locale);
 
 			ILogin login = Core.getLogin(ctx);
-			MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider, true);
+			MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider);
 			login.setSSOPrincipalConfig(ssoPrincipalConfig);
 			boolean isShowRolePanel = MSysConfig.getBooleanValue(MSysConfig.SSO_SELECT_ROLE, true);
 			
@@ -329,12 +330,12 @@ public class LoginWindow extends Window implements EventListener<Event>
 	 * @param orgKNPair
 	 * @param isClientDefined
 	 * @param userName
-	 * @param show
+	 * @param showRolePanel
 	 * @param clientsKNPairs
 	 */
-	public void validateMFA(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean show, KeyNamePair[] clientsKNPairs) {
+	public void validateMFA(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean showRolePanel, KeyNamePair[] clientsKNPairs) {
     	Clients.clearBusy();
-		createValidateMFAPanel(orgKNPair, isClientDefined, userName, show, clientsKNPairs);
+		createValidateMFAPanel(orgKNPair, isClientDefined, userName, showRolePanel, clientsKNPairs);
 	}
 
 	/**
@@ -342,12 +343,12 @@ public class LoginWindow extends Window implements EventListener<Event>
 	 * @param orgKNPair
 	 * @param isClientDefined
 	 * @param userName
-	 * @param show
+	 * @param showRolePanel
 	 * @param clientsKNPairs
 	 */
-	private void createValidateMFAPanel(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean show, KeyNamePair[] clientsKNPairs) {
+	private void createValidateMFAPanel(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean showRolePanel, KeyNamePair[] clientsKNPairs) {
 		if (pnlValidateMFA == null)
-			pnlValidateMFA = new ValidateMFAPanel(ctx, this, orgKNPair, isClientDefined, userName, show, clientsKNPairs);
+			pnlValidateMFA = new ValidateMFAPanel(ctx, this, orgKNPair, isClientDefined, userName, showRolePanel, clientsKNPairs);
 		if (pnlValidateMFA.show()) {
 	        this.getChildren().clear();
 	        this.appendChild(pnlValidateMFA);
@@ -486,10 +487,11 @@ public class LoginWindow extends Window implements EventListener<Event>
 		
 		// If the current login is via SSO, the session will contain the authentication token
 		// and the selected SSO provider. Retrieve the appropriate ISSOPrincipalService based on the provider.
+		String tenant = (String) getDesktop().getSession().getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER);
 		Object token = getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
 		String provider = (String) getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-		ISSOPrincipalService m_SSOPrincipal = SSOUtils.getSSOPrincipalService(provider);
-		MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider, true);
+		ISSOPrincipalService m_SSOPrincipal = SSOUtils.getSSOPrincipalService(provider, tenant);
+		MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider);
 
 		loginOk(loginName, true, login.getClients(), ((token != null && m_SSOPrincipal != null) ? ssoPrincipalConfig : null));
 
