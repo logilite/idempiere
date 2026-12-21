@@ -654,6 +654,21 @@ public interface I_M_Product
 	  */
 	public int getM_Product_ID();
 
+    /** Column name M_Product_Parent_ID */
+    public static final String COLUMNNAME_M_Product_Parent_ID = "M_Product_Parent_ID";
+
+	/** Set Parent Product.
+	  * Summary product to which this product belongs
+	  */
+	public void setM_Product_Parent_ID (int M_Product_Parent_ID);
+
+	/** Get Parent Product.
+	  * Summary product to which this product belongs
+	  */
+	public int getM_Product_Parent_ID();
+
+	public org.compiere.model.I_M_Product getM_Product_Parent() throws RuntimeException;
+
     /** Column name M_Product_UU */
     public static final String COLUMNNAME_M_Product_UU = "M_Product_UU";
 
