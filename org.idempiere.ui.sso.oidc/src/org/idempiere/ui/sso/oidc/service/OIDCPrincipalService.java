@@ -228,11 +228,12 @@ public class OIDCPrincipalService implements ISSOPrincipalService {
 	private OIDCProviderMetadata getMetaData() throws GeneralException, IOException {
 		if (metaData == null) {
 			String discoveryURI = principalConfig.getSSO_ApplicationDiscoveryURI();
+			String normalizedURI = discoveryURI != null ? discoveryURI.trim() : null;
 			String suffix = MSSOPrincipalConfig.WELL_KNOWN_OPENID_CONFIGURATION_SUFFIX;
-			if (Util.isEmpty(discoveryURI, true) || !discoveryURI.endsWith(suffix)) {
+			if (Util.isEmpty(normalizedURI, true) || !normalizedURI.endsWith(suffix)) {
 				throw new GeneralException(Msg.getMsg(Env.getCtx(), "DiscoveryURIMustEndWith"));
 			}
-			Issuer issuer = new Issuer(discoveryURI.substring(0, discoveryURI.length() - suffix.length()));
+			Issuer issuer = new Issuer(normalizedURI.substring(0, normalizedURI.length() - suffix.length()));
 			metaData = OIDCProviderMetadata.resolve(issuer);
 		}
 		return metaData;

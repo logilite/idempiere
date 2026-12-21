@@ -223,7 +223,7 @@ public class MSSOPrincipalConfig extends X_SSO_PrincipalConfig
 	{
 		if (success)
 		{
-			CacheMgt.scheduleCacheReset(MSSOPrincipalConfig.Table_Name, getSSO_PrincipalConfig_UU(), false, get_TrxName());
+			CacheMgt.scheduleCacheReset(MSSOPrincipalConfig.Table_Name, getSSO_PrincipalConfig_ID(), false, get_TrxName());
 			CacheMgt.scheduleCacheReset(s_SSOPrincipalConfigCacheByClient.getName(), getAD_Client_ID(), false, get_TrxName());
 		}
 		return super.afterDelete(success);
@@ -234,7 +234,7 @@ public class MSSOPrincipalConfig extends X_SSO_PrincipalConfig
 	{
 		if (success)
 		{
-			CacheMgt.scheduleCacheReset(MSSOPrincipalConfig.Table_Name, getSSO_PrincipalConfig_UU(), newRecord, get_TrxName());
+			CacheMgt.scheduleCacheReset(MSSOPrincipalConfig.Table_Name, getSSO_PrincipalConfig_ID(), newRecord, get_TrxName());
 			CacheMgt.scheduleCacheReset(s_SSOPrincipalConfigCacheByClient.getName(), getAD_Client_ID(), false, get_TrxName());
 		}
 		return super.afterSave(newRecord, success);

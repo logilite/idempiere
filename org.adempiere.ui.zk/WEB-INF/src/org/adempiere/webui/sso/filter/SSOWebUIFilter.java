@@ -228,7 +228,17 @@ public class SSOWebUIFilter implements Filter
 					}
 					else if (!m_SSOPrincipal.isAuthenticated(httpRequest, httpResponse))
 					{
-						httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_QUERY_STRING, httpRequest.getQueryString());
+						Object sessionQueryString = httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
+
+						String queryStringToSave = (sessionQueryString instanceof String existingQueryString
+						        && !Util.isEmpty(existingQueryString, true))
+						        ? existingQueryString
+						        : httpRequest.getQueryString();
+
+						if (!Util.isEmpty(queryStringToSave, true))
+						{
+						    httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_QUERY_STRING, queryStringToSave);
+						}
 						// Redirect to SSO sign in page for authentication
 						m_SSOPrincipal.redirectForAuthentication(httpRequest, httpResponse, SSOUtils.SSO_MODE_WEBUI);
 						httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
