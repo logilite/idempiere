@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.adempiere.exceptions.DBException;
 import org.compiere.model.MTable;
@@ -65,7 +64,8 @@ public class DatabaseViewValidateTest extends AbstractTestCase
 	@Test
 	public void testColumnOrderChangeKeepsDependentViews() throws Exception
 	{
-		assumeTrue(DB.isPostgreSQL(), "PostgreSQL only");
+		if (!DB.isPostgreSQL())
+			return;	// PostgreSQL only: Oracle commits DDL, it could not be rolled back
 		String trxName = getTrxName();
 		MTable table = MTable.get(Env.getCtx(), VIEW);
 		MViewComponent[] components = table.getViewComponent(true);
@@ -105,7 +105,8 @@ public class DatabaseViewValidateTest extends AbstractTestCase
 	@Test
 	public void testRemovedColumnUsedByDependentViewFails()
 	{
-		assumeTrue(DB.isPostgreSQL(), "PostgreSQL only");
+		if (!DB.isPostgreSQL())
+			return;	// PostgreSQL only: Oracle commits DDL, it could not be rolled back
 		String trxName = getTrxName();
 		MTable table = MTable.get(Env.getCtx(), VIEW);
 		String firstColumn = table.getViewComponent(true)[0].getColumns(true)[0].getColumnName().toLowerCase();
