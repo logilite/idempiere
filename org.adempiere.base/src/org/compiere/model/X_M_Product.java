@@ -34,7 +34,7 @@ public class X_M_Product extends PO implements I_M_Product, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20231222L;
+	private static final long serialVersionUID = 20261221L;
 
     /** Standard Constructor */
     public X_M_Product (Properties ctx, int M_Product_ID, String trxName)
@@ -1200,6 +1200,34 @@ public class X_M_Product extends PO implements I_M_Product, I_Persistent
 	public int getM_Product_ID()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_M_Product_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
+	public org.compiere.model.I_M_Product getM_Product_Parent() throws RuntimeException
+	{
+		return (org.compiere.model.I_M_Product)MTable.get(getCtx(), org.compiere.model.I_M_Product.Table_ID)
+			.getPO(getM_Product_Parent_ID(), get_TrxName());
+	}
+
+	/** Set Parent Product.
+		@param M_Product_Parent_ID Summary product to which this product belongs
+	*/
+	public void setM_Product_Parent_ID (int M_Product_Parent_ID)
+	{
+		if (M_Product_Parent_ID < 1)
+			set_Value (COLUMNNAME_M_Product_Parent_ID, null);
+		else
+			set_Value (COLUMNNAME_M_Product_Parent_ID, Integer.valueOf(M_Product_Parent_ID));
+	}
+
+	/** Get Parent Product.
+		@return Summary product to which this product belongs
+	  */
+	public int getM_Product_Parent_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_M_Product_Parent_ID);
 		if (ii == null)
 			 return 0;
 		return ii.intValue();
