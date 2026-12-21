@@ -550,7 +550,7 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
 	    String ssoLogoutURL = null;
 	    if (!isAdminLogin && (isSSOLogin && Util.isEmpty(provider)))
 		{
-			ISSOPrincipalService service = SSOUtils.getSSOPrincipalService(provider);
+			ISSOPrincipalService service = SSOUtils.getSSOPrincipalService(provider, tenant);
 			if (service != null)
 				ssoLogoutURL = service.getLogoutURL();
 			else
@@ -789,6 +789,10 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
 		Env.setContext(properties, Env.CLIENT_INFO_ORIENTATION, clientInfo.orientation);
 		Env.setContext(properties, Env.CLIENT_INFO_MOBILE, clientInfo.tablet);
 		Env.setContext(properties, Env.CLIENT_INFO_TIME_ZONE, clientInfo.timeZone.getID());
+		boolean isSSOLogin = "Y".equals(Env.getContext(Env.getCtx(), Env.IS_SSO_LOGIN));
+		if (isSSOLogin) {
+			Env.setContext(properties, Env.IS_SSO_LOGIN, "Y");
+		}
 		Env.setContext(properties, Env.MFA_Registration_ID, Env.getContext(Env.getCtx(), Env.MFA_Registration_ID));
 		Env.setContext(properties, Env.IsShowUserIdentity, MUserIdentity.isShowUserIdentity());
 
@@ -845,9 +849,8 @@ public class AdempiereWebUI extends Window implements EventListener<Event>, IWeb
     	AEnv.logout();
 		
     	//show change role window and set new context for env and session
+		// IDEMPIERE-6820: Keep other ZK desktops in the shared session during the role change.
 		onChangeRole(locale, properties);
-		
-		Executions.schedule(desktop, e -> DesktopWatchDog.removeOtherDesktopsInSession(desktop), new Event("onRemoveOtherDesktops"));
 	}
 	
 	@Override

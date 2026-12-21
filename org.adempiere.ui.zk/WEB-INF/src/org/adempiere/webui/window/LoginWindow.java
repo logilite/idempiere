@@ -145,7 +145,8 @@ public class LoginWindow extends Window implements EventListener<Event>
 		try
 		{
 			String provider = (String) getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-			ISSOPrincipalService ssoPrincipal = SSOUtils.getSSOPrincipalService(provider);
+			String tenant = (String) getDesktop().getSession().getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER);
+			ISSOPrincipalService ssoPrincipal = SSOUtils.getSSOPrincipalService(provider, tenant);
 			String username = ssoPrincipal.getUserName(token);
 			Language language = ssoPrincipal.getLanguage(token);
 			boolean isEmailLogin = MSysConfig.getBooleanValue(MSysConfig.USE_EMAIL_FOR_LOGIN, false);
@@ -167,7 +168,7 @@ public class LoginWindow extends Window implements EventListener<Event>
 			if(getDesktop().getSession().hasAttribute(SSOUtils.ISCHANGEROLE_REQUEST))
 				isShowRolePanel = isShowRolePanel || (boolean) getDesktop().getSession().getAttribute(SSOUtils.ISCHANGEROLE_REQUEST);
 			
-			KeyNamePair[] clients = login.getClients(username, null, null, token);
+			KeyNamePair[] clients = login.getClients(username, null, null, token, tenant);
 			if (clients != null)
 				loginOk(username, isShowRolePanel, clients, ssoPrincipalConfig);
 			else
@@ -218,19 +219,22 @@ public class LoginWindow extends Window implements EventListener<Event>
 	{
 		boolean isClientDefined = (clientsKNPairs.length == 1 || !Util.isEmpty(Env.getContext(ctx, Env.AD_USER_ID)));
 		createRolePanel(userName, show, clientsKNPairs, isClientDefined, principalConfig);
+		boolean isChangeRoleRequest = Boolean.TRUE.equals(getDesktop().getSession().getAttribute(SSOUtils.ISCHANGEROLE_REQUEST));
 		if (principalConfig != null)
 		{
-			Executions.schedule(getDesktop(), e -> validateMFPanel(userName, show, clientsKNPairs, isClientDefined), new Event(SSOUtils.EVENT_ON_AFTER_SSOLOGIN));
+			Executions.schedule(getDesktop(), e -> validateMFPanel(userName, show, clientsKNPairs, isClientDefined, isChangeRoleRequest), new Event(SSOUtils.EVENT_ON_AFTER_SSOLOGIN));
 		}
 		else
 		{
-			validateMFPanel(userName, show, clientsKNPairs, isClientDefined);
+			validateMFPanel(userName, show, clientsKNPairs, isClientDefined, isChangeRoleRequest);
 		}
 	}
 
-	private void validateMFPanel(String userName, boolean show, KeyNamePair[] clientsKNPairs, boolean isClientDefined)
+	private void validateMFPanel(String userName, boolean show, KeyNamePair[] clientsKNPairs, boolean isClientDefined, boolean isChangeRoleRequest)
 	{
-		if (isClientDefined) {
+		if (isChangeRoleRequest) {
+			showRolePanel(userName, true, clientsKNPairs, isClientDefined, false);
+		} else if (isClientDefined) {
     		createValidateMFAPanel(null, isClientDefined, userName, show, clientsKNPairs);
     	} else {
             showRolePanel(userName, show, clientsKNPairs, isClientDefined, false);
@@ -485,15 +489,10 @@ public class LoginWindow extends Window implements EventListener<Event>
 		else
 			loginName = user.getLDAPUser() != null ? user.getLDAPUser() : user.getName();
 		
-		// If the current login is via SSO, the session will contain the authentication token
-		// and the selected SSO provider. Retrieve the appropriate ISSOPrincipalService based on the provider.
-		String tenant = (String) getDesktop().getSession().getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER);
-		Object token = getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
+		// iDempiere 11's RolePanel needs the provider configuration to look up the SSO user.
+		boolean isSSOLogin = "Y".equals(Env.getContext(ctx, Env.IS_SSO_LOGIN));
 		String provider = (String) getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-		ISSOPrincipalService m_SSOPrincipal = SSOUtils.getSSOPrincipalService(provider, tenant);
-		MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider);
-
-		loginOk(loginName, true, login.getClients(), ((token != null && m_SSOPrincipal != null) ? ssoPrincipalConfig : null));
+		loginOk(loginName, true, login.getClients(), isSSOLogin ? MSSOPrincipalConfig.getSSOPrincipalConfig(provider) : null);
 
     	getDesktop().getSession().setAttribute("Check_AD_User_ID", Env.getAD_User_ID(ctx));
     	pnlRole.setChangeRole(true);
