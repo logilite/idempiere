@@ -207,22 +207,33 @@ public class MenuElementHandler extends AbstractElementHandler {
 					DB.close(rs, pstmt);
 				}
 				if (targetSeqNo != oldseqNo || parentId != oldparentId) {
-					String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + targetSeqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
-					DB.executeUpdateEx(updateSeqNo, getTrxName(ctx));
+					shiftTreeNodeSeqNo(ctx, AD_Tree_ID, parentId, targetSeqNo);
 				}
-				final String updateSQL = "UPDATE AD_TREENODEMM SET Parent_ID=?, SeqNo=? WHERE AD_Tree_ID=? AND Node_ID=?";
+				final String updateSQL = "UPDATE AD_TREENODEMM SET Parent_ID=?, SeqNo=?, Updated=getDate() WHERE AD_Tree_ID=? AND Node_ID=?";
 				DB.executeUpdateEx(updateSQL, new Object[] {parentId, targetSeqNo, AD_Tree_ID, mMenu.getAD_Menu_ID()}, getTrxName(ctx));
 			} else {
-				String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1 WHERE Parent_ID=" + parentId + " AND SeqNo>=" + targetSeqNo + " AND AD_Tree_ID=" + AD_Tree_ID;
-				DB.executeUpdateEx(updateSeqNo, getTrxName(ctx));
+				shiftTreeNodeSeqNo(ctx, AD_Tree_ID, parentId, targetSeqNo);
 				X_AD_TreeNodeMM nmm = new X_AD_TreeNodeMM(ctx.ctx, 0, getTrxName(ctx));
 				nmm.set_ValueOfColumn(X_AD_TreeNodeMM.COLUMNNAME_Parent_ID, parentId);
 				nmm.setSeqNo(targetSeqNo);
 				nmm.setAD_Tree_ID(AD_Tree_ID);
 				nmm.setNode_ID(mMenu.getAD_Menu_ID());
 				nmm.saveEx();
+				X_AD_Package_Imp_Detail treeImpDetail = createImportDetail(ctx, X_AD_TreeNodeMM.Table_Name,
+						X_AD_TreeNodeMM.Table_Name, X_AD_TreeNodeMM.Table_ID);
+				try {
+					logImportDetail(ctx, treeImpDetail, 1, mMenu.getName(), mMenu.getAD_Menu_ID(),
+							nmm.getAD_TreeNodeMM_UU(), "New");
+				} catch (SAXException e) {
+					if (log.isLoggable(Level.INFO)) log.info("setmenu:" + e);
+				}
 			}
 		}
+	}
+
+	private void shiftTreeNodeSeqNo(PIPOContext ctx, int adTreeId, int parentId, int seqNo) {
+		final String updateSeqNo = "UPDATE AD_TREENODEMM SET SeqNo=SeqNo+1, Updated=getDate() WHERE Parent_ID=? AND SeqNo>=? AND AD_Tree_ID=?";
+		DB.executeUpdateEx(updateSeqNo, new Object[] {parentId, seqNo, adTreeId}, getTrxName(ctx));
 	}
 
 	private int getDefaultMenuTreeId() {

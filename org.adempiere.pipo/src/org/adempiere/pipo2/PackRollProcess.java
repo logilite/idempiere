@@ -38,6 +38,7 @@ import org.compiere.process.SvrProcess;
 import org.compiere.util.DB;
 import org.compiere.util.DisplayType;
 import org.compiere.util.Env;
+import org.compiere.util.Util;
 
 /**
  * Reverse Package Install.
@@ -315,20 +316,27 @@ public class PackRollProcess extends SvrProcess {
 							//System.exit(0);
 						}
 					} // ********* Update Loop
-					// Inactivate new records
+					// Inactivate new records (or remove created menu tree nodes)
 					else if (packageImpDetail.getAction().equalsIgnoreCase("new")) {
-						if (tableName.equals("AD_Ref_Table"))
-							columnIDName = "AD_Reference_ID";
-						else if (tableName.equals("AD_TreeNodeMM"))
-							columnIDName = "Node_ID";
-						else
-							columnIDName = tableName + "_ID";
-						sqlC=new StringBuffer(" UPDATE ")
-						.append(tableName)
-						.append(" SET IsActive = 'N' WHERE ")
-						.append(columnIDName)
-						.append(" = ? ");
-						DB.executeUpdateEx(sqlC.toString(), new Object[]{recordID}, get_TrxName());
+						if (tableName.equals("AD_TreeNodeMM")) {
+							String recordUU = packageImpDetail.getRecord_UU();
+							if (!Util.isEmpty(recordUU, true)) {
+								DB.executeUpdateEx("DELETE FROM AD_TreeNodeMM WHERE AD_TreeNodeMM_UU = ?", new Object[]{recordUU}, get_TrxName());
+							} else {
+								DB.executeUpdateEx("DELETE FROM AD_TreeNodeMM WHERE Node_ID = ?", new Object[]{recordID}, get_TrxName());
+							}
+						} else {
+							if (tableName.equals("AD_Ref_Table"))
+								columnIDName = "AD_Reference_ID";
+							else
+								columnIDName = tableName + "_ID";
+							sqlC=new StringBuffer(" UPDATE ")
+							.append(tableName)
+							.append(" SET IsActive = 'N' WHERE ")
+							.append(columnIDName)
+							.append(" = ? ");
+							DB.executeUpdateEx(sqlC.toString(), new Object[]{recordID}, get_TrxName());
+						}
 
 						// Update uninstall field for record
 						packageImpDetail.setUninstall(true);
