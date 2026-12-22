@@ -31,3 +31,9 @@ ALTER TABLE M_Product ADD M_Product_Parent_ID NUMBER(10) DEFAULT NULL
 -- Dec 21, 2026, 6:54:53 PM IST
 ALTER TABLE M_Product ADD CONSTRAINT MProductParent_MProduct FOREIGN KEY (M_Product_Parent_ID) REFERENCES m_product(m_product_id) DEFERRABLE INITIALLY DEFERRED
 ;
+
+-- Dec 22, 2026, 10:54:31 AM IST
+UPDATE AD_Ref_Table SET IsValueDisplayed='Y', IsDisplayIdentifier='N',Updated=TO_TIMESTAMP('2026-12-22 10:54:31','YYYY-MM-DD HH24:MI:SS'),UpdatedBy=100 WHERE AD_Reference_ID=200293
+;
+
+
