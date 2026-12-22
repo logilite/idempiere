@@ -55,5 +55,10 @@ public interface ILogin
 
 	KeyNamePair[] getClients();
 	
+	// iDempiere 11 WebUI calls ILogin, so both tenant-aware overloads must be available through this interface.
+	KeyNamePair[] getClients(String tenant, boolean isSSOLogin);
+
+	KeyNamePair[] getRoles(String userName, KeyNamePair client, String roleTypes, boolean restrictToClientUser);
+
 	void setSSOPrincipalConfig(MSSOPrincipalConfig principalConfig);
 }

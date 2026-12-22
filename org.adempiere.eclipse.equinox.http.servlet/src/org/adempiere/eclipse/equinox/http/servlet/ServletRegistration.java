@@ -78,21 +78,23 @@ public class ServletRegistration extends Registration {
 		try {
 			Thread.currentThread().setContextClassLoader(registeredContextClassLoader);
 			boolean isSSOEnable = MSysConfig.getBooleanValue(MSysConfig.ENABLE_SSO_OSGI_CONSOLE, false);
-			if (SSOUtils.getSSOPrincipalService() != null && isSSOEnable)
+			MSSOPrincipalConfig config = isSSOEnable ? MSSOPrincipalConfig.getDefaultSSOPrincipalConfig(0) : null;
+			ISSOPrincipalService ssoPrincipal = SSOUtils.getSSOPrincipalServiceForConfig(config);
+			if (ssoPrincipal != null)
 			{
-				Object principal = req.getSession().getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
-				if (checkSSOAuthorization(principal))
+				Object principal = SSOUtils.getValidatedSessionToken(req.getSession(false), config.getSSO_PrincipalConfig_UU());
+				if (checkSSOAuthorization(ssoPrincipal, principal))
 				{
 					servlet.service(req, resp);
 					if (req.getPathInfo().endsWith("logout"))
 					{
-						req.getSession().removeAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
+						SSOUtils.clearSSOSessionToken(req.getSession(false));
 						resp.sendRedirect("osgi/system/console/bundles");
 					}
 				}
 				else
 				{
-					req.getSession().removeAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
+					SSOUtils.clearSSOSessionToken(req.getSession(false));
 				}
 			}
 			else if (httpContext.handleSecurity(req, resp))
@@ -112,13 +114,13 @@ public class ServletRegistration extends Registration {
 		return httpContext;
 	}
 	
-	private boolean checkSSOAuthorization(Object token)
+	private boolean checkSSOAuthorization(ISSOPrincipalService ssoPrincipal, Object token)
 	{
 		if (token == null)
 			return false;
 		try
 		{
-			String username = SSOUtils.getSSOPrincipalService().getUserName(token);
+			String username = ssoPrincipal.getUserName(token);
 			return validateUser(username, null, true, MSSOPrincipalConfig.getDefaultSSOPrincipalConfig());
 		}
 		catch (Exception e)

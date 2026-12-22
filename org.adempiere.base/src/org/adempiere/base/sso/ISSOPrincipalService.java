@@ -26,6 +26,7 @@ import org.compiere.util.Language;
  */
 public interface ISSOPrincipalService
 {
+	public static final String SSO_AUTHENTICATED_PROVIDER = "sso.authenticated.provider";
 	public static final String	SSO_PRINCIPAL_SESSION_TOKEN	= "sso.principal.token";
 
 	public static final String	SSO_ADMIN_LOGIN				= "sso.admin.login";
