@@ -146,7 +146,9 @@ public class DesktopWatchDog {
 	/**
 	 * Remove other desktops that share the same session with the pass in desktop parameter
 	 * @param desktop
+	 * @deprecated Removing other desktops from the shared ZK session is unsafe during a role change.
 	 */
+	@Deprecated(forRemoval = true)
 	public static void removeOtherDesktopsInSession(Desktop desktop) {
 		Iterator<DesktopEntry> iterator = INSTANCE.desktops.iterator();
 		while (iterator.hasNext()) {

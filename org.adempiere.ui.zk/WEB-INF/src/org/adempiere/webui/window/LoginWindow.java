@@ -46,6 +46,7 @@ import org.adempiere.webui.panel.RolePanel;
 import org.adempiere.webui.panel.ValidateMFAPanel;
 import org.adempiere.webui.session.SessionContextListener;
 import org.adempiere.webui.session.SessionManager;
+import org.adempiere.webui.sso.filter.SSOWebUIFilter;
 import org.adempiere.webui.theme.ThemeManager;
 import org.adempiere.webui.util.UserPreference;
 import org.adempiere.webui.util.ZkSSOUtils;
@@ -122,29 +123,40 @@ public class LoginWindow extends Window implements EventListener<Event>
      */
 	private void initComponents()
 	{
-		Object token = getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
-		if (token == null)
+		Session session = getDesktop().getSession();
+		boolean isAdminLogin = Boolean.TRUE.equals(session.getAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN));
+		SSOUtils.SSOSessionToken sessionToken = isAdminLogin ? null : ZkSSOUtils.getSSOSessionToken(session);
+		if (sessionToken == null)
 		{
 			createLoginPanel();
 		}
 		else
 		{
-			ssoLogin(token);
+			ssoLogin(sessionToken);
 		}
 	}
 
 	/**
 	 * Show role panel after SSO authentication.
 	 * 
-	 * @param Session token for retrieving user and language.
+	 * @param sessionToken Bound session token and authenticating provider UUID.
 	 */
-	private void ssoLogin(Object token)
+	private void ssoLogin(SSOUtils.SSOSessionToken sessionToken)
 	{
 		String errorMessage = null;
+		Session session = getDesktop().getSession();
 		try
 		{
-			String provider = (String) getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-			ISSOPrincipalService ssoPrincipal = SSOUtils.getSSOPrincipalService(provider);
+			Object token = sessionToken.token();
+			String authenticatedProvider = sessionToken.providerUU();
+			String provider = (String) session.getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+			String tenant = (String) session.getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER);
+			if (token == null || Util.isEmpty(authenticatedProvider, true) || !authenticatedProvider.equals(provider))
+				throw new AdempiereException(Msg.getMsg(Env.getCtx(), "SSOServiceNotFound"));
+			ISSOPrincipalService ssoPrincipal = SSOUtils.getSSOPrincipalService(authenticatedProvider, tenant);
+			if (ssoPrincipal == null)
+				throw new AdempiereException(Msg.getMsg(Env.getCtx(), "SSOServiceNotFound"));
+
 			String username = ssoPrincipal.getUserName(token);
 			Language language = ssoPrincipal.getLanguage(token);
 			boolean isEmailLogin = MSysConfig.getBooleanValue(MSysConfig.USE_EMAIL_FOR_LOGIN, false);
@@ -158,7 +170,7 @@ public class LoginWindow extends Window implements EventListener<Event>
 			getDesktop().getSession().setAttribute(Attributes.PREFERRED_LOCALE, locale);
 
 			ILogin login = Core.getLogin(ctx);
-			MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider, true);
+			MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider);
 			login.setSSOPrincipalConfig(ssoPrincipalConfig);
 			boolean isShowRolePanel = MSysConfig.getBooleanValue(MSysConfig.SSO_SELECT_ROLE, true);
 			
@@ -166,7 +178,7 @@ public class LoginWindow extends Window implements EventListener<Event>
 			if(getDesktop().getSession().hasAttribute(SSOUtils.ISCHANGEROLE_REQUEST))
 				isShowRolePanel = isShowRolePanel || (boolean) getDesktop().getSession().getAttribute(SSOUtils.ISCHANGEROLE_REQUEST);
 			
-			KeyNamePair[] clients = login.getClients(username, null, null, token);
+			KeyNamePair[] clients = login.getClients(username, null, null, token, tenant);
 			if (clients != null)
 				loginOk(username, isShowRolePanel, clients, ssoPrincipalConfig);
 			else
@@ -189,6 +201,7 @@ public class LoginWindow extends Window implements EventListener<Event>
 		if (!Util.isEmpty(errorMessage))
 		{
 			getDesktop().enableServerPush(false);
+			ZkSSOUtils.clearSSOSessionToken(session);
 			ZkSSOUtils.setErrorMessageText(errorMessage);
 			Executions.sendRedirect(SSOUtils.ERROR_VALIDATION_URL);
 		}
@@ -217,19 +230,22 @@ public class LoginWindow extends Window implements EventListener<Event>
 	{
 		boolean isClientDefined = (clientsKNPairs.length == 1 || !Util.isEmpty(Env.getContext(ctx, Env.AD_USER_ID)));
 		createRolePanel(userName, show, clientsKNPairs, isClientDefined, principalConfig);
+		boolean isChangeRoleRequest = Boolean.TRUE.equals(getDesktop().getSession().getAttribute(SSOUtils.ISCHANGEROLE_REQUEST));
 		if (principalConfig != null)
 		{
-			Executions.schedule(getDesktop(), e -> validateMFPanel(userName, show, clientsKNPairs, isClientDefined), new Event(SSOUtils.EVENT_ON_AFTER_SSOLOGIN));
+			Executions.schedule(getDesktop(), e -> validateMFPanel(userName, show, clientsKNPairs, isClientDefined, isChangeRoleRequest), new Event(SSOUtils.EVENT_ON_AFTER_SSOLOGIN));
 		}
 		else
 		{
-			validateMFPanel(userName, show, clientsKNPairs, isClientDefined);
+			validateMFPanel(userName, show, clientsKNPairs, isClientDefined, isChangeRoleRequest);
 		}
 	}
 
-	private void validateMFPanel(String userName, boolean show, KeyNamePair[] clientsKNPairs, boolean isClientDefined)
+	private void validateMFPanel(String userName, boolean show, KeyNamePair[] clientsKNPairs, boolean isClientDefined, boolean isChangeRoleRequest)
 	{
-		if (isClientDefined) {
+		if (isChangeRoleRequest) {
+			showRolePanel(userName, true, clientsKNPairs, isClientDefined, false);
+		} else if (isClientDefined) {
     		createValidateMFAPanel(null, isClientDefined, userName, show, clientsKNPairs);
     	} else {
             showRolePanel(userName, show, clientsKNPairs, isClientDefined, false);
@@ -329,12 +345,12 @@ public class LoginWindow extends Window implements EventListener<Event>
 	 * @param orgKNPair
 	 * @param isClientDefined
 	 * @param userName
-	 * @param show
+	 * @param showRolePanel
 	 * @param clientsKNPairs
 	 */
-	public void validateMFA(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean show, KeyNamePair[] clientsKNPairs) {
+	public void validateMFA(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean showRolePanel, KeyNamePair[] clientsKNPairs) {
     	Clients.clearBusy();
-		createValidateMFAPanel(orgKNPair, isClientDefined, userName, show, clientsKNPairs);
+		createValidateMFAPanel(orgKNPair, isClientDefined, userName, showRolePanel, clientsKNPairs);
 	}
 
 	/**
@@ -342,12 +358,12 @@ public class LoginWindow extends Window implements EventListener<Event>
 	 * @param orgKNPair
 	 * @param isClientDefined
 	 * @param userName
-	 * @param show
+	 * @param showRolePanel
 	 * @param clientsKNPairs
 	 */
-	private void createValidateMFAPanel(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean show, KeyNamePair[] clientsKNPairs) {
+	private void createValidateMFAPanel(KeyNamePair orgKNPair, boolean isClientDefined, String userName, boolean showRolePanel, KeyNamePair[] clientsKNPairs) {
 		if (pnlValidateMFA == null)
-			pnlValidateMFA = new ValidateMFAPanel(ctx, this, orgKNPair, isClientDefined, userName, show, clientsKNPairs);
+			pnlValidateMFA = new ValidateMFAPanel(ctx, this, orgKNPair, isClientDefined, userName, showRolePanel, clientsKNPairs);
 		if (pnlValidateMFA.show()) {
 	        this.getChildren().clear();
 	        this.appendChild(pnlValidateMFA);
@@ -484,14 +500,25 @@ public class LoginWindow extends Window implements EventListener<Event>
 		else
 			loginName = user.getLDAPUser() != null ? user.getLDAPUser() : user.getName();
 		
-		// If the current login is via SSO, the session will contain the authentication token
-		// and the selected SSO provider. Retrieve the appropriate ISSOPrincipalService based on the provider.
-		Object token = getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
+		// iDempiere 11's RolePanel needs the provider configuration to look up the SSO user.
+		boolean isSSOLogin = "Y".equals(Env.getContext(ctx, Env.IS_SSO_LOGIN));
 		String provider = (String) getDesktop().getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-		ISSOPrincipalService m_SSOPrincipal = SSOUtils.getSSOPrincipalService(provider);
-		MSSOPrincipalConfig ssoPrincipalConfig = MSSOPrincipalConfig.getSSOPrincipalConfig(provider, true);
-
-		loginOk(loginName, true, login.getClients(), ((token != null && m_SSOPrincipal != null) ? ssoPrincipalConfig : null));
+		String tenant = isSSOLogin
+				? (String) getDesktop().getSession().getAttribute(SSOWebUIFilter.TENANT_PREFIX_PARAMETER)
+				: null;
+		KeyNamePair[] clients = login.getClients(tenant, isSSOLogin);
+		if (isSSOLogin && (clients == null || clients.length == 0))
+		{
+			Session session = getDesktop().getSession();
+			ZkSSOUtils.clearSSOSessionToken(session);
+			String errorMessage = !Util.isEmpty(login.getLoginErrMsg(), true)
+					? login.getLoginErrMsg()
+					: Msg.getMsg(Env.getCtx(), "FailedLogin");
+			ZkSSOUtils.setErrorMessageText(errorMessage);
+			Executions.sendRedirect(SSOUtils.ERROR_VALIDATION_URL);
+			return;
+		}
+		loginOk(loginName, true, clients, isSSOLogin ? MSSOPrincipalConfig.getSSOPrincipalConfig(provider) : null);
 
     	getDesktop().getSession().setAttribute("Check_AD_User_ID", Env.getAD_User_ID(ctx));
     	pnlRole.setChangeRole(true);

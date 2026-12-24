@@ -13,6 +13,10 @@
 package org.adempiere.webui.sso.filter;
 
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.logging.Level;
 
 import javax.servlet.Filter;
@@ -21,11 +25,15 @@ import javax.servlet.FilterConfig;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 import org.adempiere.base.sso.ISSOPrincipalService;
 import org.adempiere.base.sso.SSOUtils;
+import org.compiere.model.MClient;
+import org.compiere.model.MSSOPrincipalConfig;
 import org.compiere.model.MSysConfig;
 import org.compiere.util.CLogger;
 import org.compiere.util.Util;
@@ -37,8 +45,9 @@ import org.compiere.util.Util;
  */
 public class SSOWebUIFilter implements Filter
 {
+	public static final String TENANT_PREFIX_PARAMETER = "tenant";
 	/** Logger */
-	protected static CLogger		log				= CLogger.getCLogger(SSOWebUIFilter.class);
+	protected static CLogger log = CLogger.getCLogger(SSOWebUIFilter.class);
 
 	/**
 	 * SSOWebUIFilter
@@ -51,112 +60,280 @@ public class SSOWebUIFilter implements Filter
 	/**
 	 * Filter
 	 * 
-	 * @param  request          request
-	 * @param  response         response
-	 * @param  chain            chain
+	 * @param request
+	 *            request
+	 * @param response
+	 *            response
+	 * @param chain
+	 *            chain
 	 * @throws IOException
 	 * @throws ServletException
 	 */
 	public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException
 	{
 		boolean isSSOEnable = MSysConfig.getBooleanValue(MSysConfig.ENABLE_SSO, false);
-		if (isSSOEnable && request instanceof HttpServletRequest)
-		{
-			HttpServletRequest httpRequest = (HttpServletRequest) request;
-			HttpServletResponse httpResponse = (HttpServletResponse) response;
 
-			//handle ping request
+		// process tenant login prefix parameter (if available)
+		HttpServletRequest httpRequest = null;
+		boolean pendingTenantClear = false;
+		if (request instanceof HttpServletRequest hsr)
+		{
+			String servletPath = hsr.getServletPath();
+			String requestURI = hsr.getRequestURI();
+			String tenantParam = hsr.getParameter(TENANT_PREFIX_PARAMETER);
+			boolean isIndexZulUri = requestURI != null && requestURI.endsWith("index.zul");
+			boolean isRootOrIndexPath = isIndexZulUri
+					|| "/index.zul".equalsIgnoreCase(servletPath)
+					|| "/".equals(servletPath);
+			if (isIndexZulUri || (isRootOrIndexPath && tenantParam != null))
+			{
+				HttpSession session = hsr.getSession();
+				String previousTenant = (String) session.getAttribute(TENANT_PREFIX_PARAMETER);
+				String newTenant = (tenantParam != null && !tenantParam.trim().isEmpty()) ? tenantParam.trim() : null;
+				if (isSSOEnable
+						&& tenantParam == null
+						&& previousTenant != null
+						&& response instanceof HttpServletResponse)
+				{
+					pendingTenantClear = true;
+				}
+				else
+				{
+					applyTenantChange(session, previousTenant, newTenant);
+				}
+			}
+			httpRequest = hsr;
+
+		}
+
+		if (isSSOEnable && httpRequest != null && response instanceof HttpServletResponse httpResponse)
+		{
+			// handle ping request
 			String ping = httpRequest.getHeader("X-PING");
-			// Ignore the resource request	
-			if (!Util.isEmpty(ping, true) || SSOUtils.isResourceRequest(httpRequest, true))
+			if (!Util.isEmpty(ping, true))
 			{
 				chain.doFilter(request, response);
 				return;
 			}
 
+			// Ignore the resource request
+			if (SSOUtils.isResourceRequest(httpRequest, true))
+			{
+				chain.doFilter(request, response);
+				return;
+			}
+
+			// Allow error page without triggering SSO redirect
+			if (SSOUtils.ERROR_VALIDATION_URL.equalsIgnoreCase(httpRequest.getServletPath()))
+			{
+				chain.doFilter(request, response);
+				return;
+			}
+
+			HttpSession session = httpRequest.getSession();
 			boolean isAdminResRequest = false;
-			if (httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN) != null)
-				isAdminResRequest = (boolean) httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN);
+			if (session.getAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN) != null)
+				isAdminResRequest = (boolean) session.getAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN);
 			isAdminResRequest = isAdminResRequest || httpRequest.getServletPath().toLowerCase().startsWith("/admin");
 			
 			// work as default log in
 			if (httpRequest.getServletPath().toLowerCase().startsWith("/index") || httpRequest.getServletPath().equalsIgnoreCase("/"))
 				isAdminResRequest = false;
 			
-			httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN, isAdminResRequest);
+			session.setAttribute(ISSOPrincipalService.SSO_ADMIN_LOGIN, isAdminResRequest);
 			// redirect to admin zul file
-			if(isAdminResRequest && httpRequest.getServletPath().toLowerCase().endsWith("admin"))
-			 {
+			if (isAdminResRequest && httpRequest.getServletPath().toLowerCase().endsWith("admin"))
+			{
 				httpResponse.sendRedirect("/webui/admin.zul");
 				return;
-			 }
-			
-			boolean isProviderFromSession = false;
-			String provider = httpRequest.getParameter(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-			if (Util.isEmpty(provider) && httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER) != null)
-			{
-				isProviderFromSession = true;
-				provider = (String) httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
 			}
 
+			MSSOPrincipalConfig principalConfig = null;
 			ISSOPrincipalService m_SSOPrincipal = null;
 			try
 			{
-				m_SSOPrincipal = SSOUtils.getSSOPrincipalService(provider);
-
-				if (m_SSOPrincipal != null && (!isAdminResRequest || !Util.isEmpty(provider)))
+				boolean hasPendingAuthCode = false;
+				if (pendingTenantClear)
 				{
-					if (m_SSOPrincipal.hasAuthenticationCode(httpRequest, httpResponse))
+					String previousTenant = (String) session.getAttribute(TENANT_PREFIX_PARAMETER);
+					if (previousTenant != null)
 					{
-						// Use authentication code get get token
+						if (!isAdminResRequest && Util.isEmpty(httpRequest.getParameter(ISSOPrincipalService.SSO_SELECTED_PROVIDER), true))
+						{
+							String sessionProvider = (String) session.getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+							if (!Util.isEmpty(sessionProvider, true))
+							{
+								MSSOPrincipalConfig pendingConfig = SSOUtils.getSSOPrincipalConfig(sessionProvider, previousTenant);
+								ISSOPrincipalService pendingService = SSOUtils.getSSOPrincipalServiceForConfig(pendingConfig);
+								if (pendingService != null)
+								{
+									m_SSOPrincipal = pendingService;
+									hasPendingAuthCode = pendingService.hasAuthenticationCode(httpRequest, httpResponse);
+									if (hasPendingAuthCode)
+										principalConfig = pendingConfig;
+									else
+										m_SSOPrincipal = null;
+								}
+							}
+						}
+						if (!hasPendingAuthCode)
+						{
+							applyTenantChange(session, previousTenant, null);
+						}
+					}
+				}
+
+				String provider = httpRequest.getParameter(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+				if (provider != null)
+					provider = provider.trim();
+				boolean providerFromCookie = false;
+				if (Util.isEmpty(provider, true))
+				{
+					if (session.getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER) != null)
+					{
+						provider = (String) session.getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+						removeProviderCookie(httpRequest, httpResponse, provider);
+					}
+					else
+					{
+						// after logout and redirect back from SSO authentication, get the provider uuid from cookie
+						Cookie[] cookies = httpRequest.getCookies();
+						if (cookies != null)
+						{
+							for (Cookie cookie : cookies)
+							{
+								if (ISSOPrincipalService.SSO_SELECTED_PROVIDER.equals(cookie.getName()))
+								{
+									String cookieVal = cookie.getValue();
+									if (!Util.isEmpty(cookieVal, true))
+									{
+										provider = cookieVal.trim();
+										session.setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
+										providerFromCookie = true;
+									}
+									break;
+								}
+							}
+						}
+					}
+				}
+				else
+				{
+					removeProviderCookie(httpRequest, httpResponse, provider);
+					Object previousProvider = session.getAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+					if (!provider.equals(previousProvider) || !SSOUtils.isTokenValidForProvider(session, provider))
+					{
+						SSOUtils.clearSSOSessionToken(session);
+					}
+					session.setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
+				}
+
+				String tenant = (String) session.getAttribute(TENANT_PREFIX_PARAMETER);
+				if (!isAdminResRequest && !hasPendingAuthCode)
+				{
+					principalConfig = SSOUtils.getSSOPrincipalConfig(provider, tenant);
+					m_SSOPrincipal = SSOUtils.getSSOPrincipalServiceForConfig(principalConfig);
+					// if cause by invalid cookie, try to get default SSO provider by tenant
+					if (m_SSOPrincipal == null && !Util.isEmpty(provider, true) && !Util.isEmpty(tenant, true) && providerFromCookie)
+					{
+						session.removeAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+						principalConfig = null;
+						MClient client = MClient.getByLoginPrefix(tenant.trim());
+						if (client != null)
+						{
+							var configs = MSSOPrincipalConfig.getSSOPrincipalConfigByClient(client.getAD_Client_ID());
+							if (configs != null && configs.size() == 1)
+							{
+								String fallbackProvider = configs.get(0).getSSO_PrincipalConfig_UU();
+								MSSOPrincipalConfig fallbackConfig = SSOUtils.getSSOPrincipalConfig(fallbackProvider, tenant);
+								ISSOPrincipalService fallbackService = SSOUtils.getSSOPrincipalServiceForConfig(fallbackConfig);
+								if (fallbackService != null)
+								{
+									principalConfig = fallbackConfig;
+									m_SSOPrincipal = fallbackService;
+									provider = principalConfig.getSSO_PrincipalConfig_UU();
+									session.setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
+								}
+							}
+						}
+					}
+					else if (principalConfig != null && m_SSOPrincipal != null && Util.isEmpty(provider, true))
+					{
+						// update provider to session if it's not set and can get SSOPrincipalConfig by tenant login prefix
+						provider = principalConfig.getSSO_PrincipalConfig_UU();
+						session.setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
+					}
+				}
+
+				if (m_SSOPrincipal != null && principalConfig != null)
+				{
+					String configUU = principalConfig.getSSO_PrincipalConfig_UU();
+					if (hasPendingAuthCode || m_SSOPrincipal.hasAuthenticationCode(httpRequest, httpResponse))
+					{
+						// Clear any prior SSO token before exchanging the callback code
+						SSOUtils.clearSSOSessionToken(session);
+
+						// Use authentication code to get token
 						String currentUri = httpRequest.getRequestURL().toString();
-						m_SSOPrincipal.getAuthenticationToken(httpRequest, httpResponse, SSOUtils.SSO_MODE_WEBUI);
+						m_SSOPrincipal.getAuthenticationToken(
+								SSOUtils.wrapRequestForTokenBinding(httpRequest, configUU), httpResponse, SSOUtils.SSO_MODE_WEBUI);
 
 						if (!httpResponse.isCommitted())
 						{
-							// Redirect to default request URL after authentication and handle query string.
-							Object queryString = httpRequest.getSession().getAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
-							if (queryString != null && queryString instanceof String && !Util.isEmpty((String) queryString))
-								currentUri += "?" + (String) queryString;
-							httpRequest.getSession().removeAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
+							// Redirect to default request URL after authentication and handle query
+							// string.
+							Object queryString = session.getAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
+							String savedQuery = queryString instanceof String s && !Util.isEmpty(s) ? s : null;
+							session.removeAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
+							String redirectTenant = request.getParameter(TENANT_PREFIX_PARAMETER);
+							if (Util.isEmpty(redirectTenant, true))
+								redirectTenant = tenant;
+							String redirectQuery = ensureTenantQueryParameter(savedQuery, redirectTenant);
+							if (!Util.isEmpty(redirectQuery))
+								currentUri += "?" + redirectQuery;
 							httpResponse.sendRedirect(currentUri);
 						}
 						return;
 					}
-					else if (!m_SSOPrincipal.isAuthenticated(httpRequest, httpResponse))
+					else if (!SSOUtils.isTokenValidForProvider(session, configUU)
+							|| !m_SSOPrincipal.isAuthenticated(httpRequest, httpResponse))
 					{
-						if (isProviderFromSession)
+						if (SSOUtils.getSSOSessionToken(session) != null
+								|| session.getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN) != null)
 						{
-							// If there is an issue on the SSO provide side & if a request is not the
-							// Authentication code or refresh request then have to remove the provide from the
-							// session.
-							httpRequest.getSession().removeAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+							try
+							{
+								m_SSOPrincipal.removePrincipalFromSession(httpRequest);
+							}
+							finally
+							{
+								SSOUtils.clearSSOSessionToken(httpRequest.getSession(false));
+							}
 						}
-						else
-						{
-							// Save the param that comes with orignal request so can be passed after
-							// login with SSO
-							String referrerUrl = httpRequest.getParameter(ISSOPrincipalService.SSO_QUERY_STRING);
-							if (Util.isEmpty(referrerUrl) && Util.isEmpty(provider) && !Util.isEmpty(httpRequest.getQueryString()))
-								referrerUrl = httpRequest.getQueryString();
-
-							httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_QUERY_STRING, referrerUrl);
-							httpRequest.getSession().setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
-							// Redirect to SSO sing in page for authentication
-							m_SSOPrincipal.redirectForAuthentication(httpRequest, httpResponse, SSOUtils.SSO_MODE_WEBUI);
-							return;
-						}
+						session.setAttribute(ISSOPrincipalService.SSO_QUERY_STRING, httpRequest.getQueryString());
+						// Redirect to SSO sign in page for authentication
+						m_SSOPrincipal.redirectForAuthentication(httpRequest, httpResponse, SSOUtils.SSO_MODE_WEBUI);
+						session.setAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER, configUU);
+						return;
 					}
 				}
 			}
 			catch (Throwable exc)
 			{
 				log.log(Level.SEVERE, "Exception while authenticating: ", exc);
-				if (m_SSOPrincipal != null)
-					m_SSOPrincipal.removePrincipalFromSession(httpRequest);
-				httpRequest.getSession().removeAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
-				httpRequest.getSession().removeAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
-				m_SSOPrincipal = null;
+				try
+				{
+					if (m_SSOPrincipal != null)
+						m_SSOPrincipal.removePrincipalFromSession(httpRequest);
+				}
+				catch (Throwable cleanupExc)
+				{
+					log.log(Level.WARNING, "Exception while cleaning up SSO principal from session: ", cleanupExc);
+				}
+				finally
+				{
+					SSOUtils.clearSSOSessionToken(httpRequest.getSession(false));
+				}
 				httpResponse.setStatus(500);
 				response.setContentType("text/html");
 				response.getWriter().append(SSOUtils.getCreateErrorResponce(exc.getLocalizedMessage()));
@@ -171,9 +348,107 @@ public class SSOWebUIFilter implements Filter
 		chain.doFilter(request, response);
 		return;
 	} // doFilter
+	
+	private void applyTenantChange(HttpSession session, String previousTenant, String newTenant)
+	{
+		if (!Objects.equals(previousTenant, newTenant))
+		{
+			SSOUtils.clearSSOSessionToken(session);
+			session.removeAttribute(ISSOPrincipalService.SSO_SELECTED_PROVIDER);
+			session.removeAttribute(ISSOPrincipalService.SSO_QUERY_STRING);
+		}
+		if (newTenant == null)
+			session.removeAttribute(TENANT_PREFIX_PARAMETER);
+		else
+			session.setAttribute(TENANT_PREFIX_PARAMETER, newTenant);
+	}
+
+	/**
+	 * Ensure the redirect query string includes a valid {@code tenant} parameter when
+	 * {@code redirectTenant} is non-empty, without false positives on parameter values
+	 * containing {@code tenant=}.
+	 * @param savedQuery saved query string from session (may be null)
+	 * @param redirectTenant tenant login prefix to preserve (may be null)
+	 * @return query string to append after {@code ?}, or null if empty
+	 */
+	private String ensureTenantQueryParameter(String savedQuery, String redirectTenant)
+	{
+		if (Util.isEmpty(redirectTenant, true))
+			return savedQuery;
+
+		StringBuilder filtered = new StringBuilder();
+		boolean hasValidTenant = false;
+		if (!Util.isEmpty(savedQuery))
+		{
+			for (String pair : savedQuery.split("&"))
+			{
+				if (pair.isEmpty())
+					continue;
+				int idx = pair.indexOf('=');
+				String rawName = idx >= 0 ? pair.substring(0, idx) : pair;
+				String decodedName = null;
+				try
+				{
+					decodedName = URLDecoder.decode(rawName, StandardCharsets.UTF_8);
+				}
+				catch (IllegalArgumentException e)
+				{
+					// Leave malformed parameter untouched
+				}
+				if (TENANT_PREFIX_PARAMETER.equals(decodedName))
+				{
+					boolean validTenant = false;
+					if (idx >= 0)
+					{
+						String rawValue = pair.substring(idx + 1);
+						String decodedValue = rawValue;
+						try
+						{
+							decodedValue = URLDecoder.decode(rawValue, StandardCharsets.UTF_8);
+						}
+						catch (IllegalArgumentException e)
+						{
+							// Fall back to raw value check
+						}
+						validTenant = !Util.isEmpty(decodedValue, true);
+					}
+					if (!validTenant)
+					{
+						// Skip empty tenant parameter so a valid or appended tenant parameter is not shadowed
+						continue;
+					}
+					hasValidTenant = true;
+				}
+				if (filtered.length() > 0)
+					filtered.append('&');
+				filtered.append(pair);
+			}
+		}
+
+		if (!hasValidTenant)
+		{
+			if (filtered.length() > 0)
+				filtered.append('&');
+			filtered.append(TENANT_PREFIX_PARAMETER)
+					.append('=')
+					.append(URLEncoder.encode(redirectTenant.trim(), StandardCharsets.UTF_8));
+		}
+		return filtered.toString();
+	}
+
+	private void removeProviderCookie(HttpServletRequest httpRequest, HttpServletResponse httpResponse,
+			String provider) {
+		// Remove cookie if provider is from request parameter
+		Cookie cookie = new Cookie(ISSOPrincipalService.SSO_SELECTED_PROVIDER, provider);
+		cookie.setSecure(true);
+		cookie.setHttpOnly(true);
+		cookie.setMaxAge(0);
+		cookie.setPath(httpRequest.getContextPath());
+		httpResponse.addCookie(cookie);
+	}
 
 	@Override
-	public void destroy()
+	public void destroy( )
 	{
 
 	}

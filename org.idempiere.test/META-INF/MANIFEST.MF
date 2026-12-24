@@ -5,7 +5,9 @@ Bundle-SymbolicName: org.idempiere.test
 Bundle-Version: 11.0.0.qualifier
 Bundle-Vendor: iDempiere
 Automatic-Module-Name: org.idempiere.test
-Import-Package: net.sf.jasperreports.export,
+Import-Package: javax.servlet;version="4.0.0",
+ javax.servlet.http;version="4.0.0",
+ net.sf.jasperreports.export,
  org.adempiere.report.jasper,
  org.assertj.core.api;version="3.22.0",
  org.assertj.core.api.junit.jupiter;version="3.22.0",
@@ -45,5 +47,9 @@ Bundle-ActivationPolicy: lazy
 Bundle-Activator: org.idempiere.test.TestActivator
 Bundle-RequiredExecutionEnvironment: JavaSE-17
 Export-Package: org.idempiere.test
-Bundle-ClassPath: .
+Bundle-ClassPath: .,
+ lib/mockito-core.jar,
+ lib/objenesis.jar,
+ lib/byte-buddy.jar,
+ lib/byte-buddy-agent.jar
 Service-Component: OSGI-INF/*.xml

@@ -1278,6 +1278,20 @@ public class Login implements ILogin
 	public KeyNamePair[] getClients(String app_user, String app_pwd, String roleTypes) {
 		return getClients(app_user, app_pwd, roleTypes, null);
 	}
+	
+	/**
+	 * Validate Client Login. Sets Context with login info.
+	 * 
+	 * @param app_user  user id
+	 * @param app_pwd   password, ignore for SSO login
+	 * @param roleTypes comma separated list of the role types allowed to login (NULL can be added)
+	 * @param token token to validate SSO login user (app_user).
+	 * @return client array or null if in error.
+	 */
+	public KeyNamePair[] getClients(String app_user, String app_pwd, String roleTypes, Object token) {
+		return getClients(app_user, app_pwd, roleTypes, token, null);
+	}
+
 
 	/**
 	 *  Validate Client Login.
@@ -1288,7 +1302,7 @@ public class Login implements ILogin
 	 *  @param token validate the user with a token for SSO login.
 	 *  @return client array or null if in error.
 	 */
-	public KeyNamePair[] getClients(String app_user, String app_pwd, String roleTypes, Object token) {
+	public KeyNamePair[] getClients(String app_user, String app_pwd, String roleTypes, Object token, String tenant) {
 		if (log.isLoggable(Level.INFO)) log.info("User=" + app_user);
 		loginErrMsg = null;
 		if (Util.isEmpty(app_user))
@@ -1324,11 +1338,20 @@ public class Login implements ILogin
 		}
 
 		MClient client = null;
+		// Check tenant login prefix
+		if (!Util.isEmpty(tenant, true)) {
+			client = MClient.getByLoginPrefix(tenant.trim());
+			if (client == null) {
+				loginErrMsg = Msg.getMsg(m_ctx, "FailedLogin");
+				return null;
+			}
+		}
+
 		if (MSystem.isUseLoginPrefix()) {
 			String app_tenant = Login.getAppTenant(app_user);
 			app_user = Login.getAppUser(app_user);
 			boolean hasTenant = ! Util.isEmpty(app_tenant, true);
-			if (MSystem.isLoginPrefixMandatory() && ! hasTenant) {
+			if (MSystem.isLoginPrefixMandatory() && ! hasTenant && client == null) {
 				loginErrMsg = Msg.getMsg(m_ctx, "MissingLoginTenant");
 				return null;
 			}
@@ -1337,11 +1360,12 @@ public class Login implements ILogin
 				return null;
 			}
 			if (hasTenant) {
-				client = MClient.getByLoginPrefix(app_tenant);
-				if (client == null) {
+				MClient prefixClient = MClient.getByLoginPrefix(app_tenant);
+				if (prefixClient == null || (client != null && client.getAD_Client_ID() != prefixClient.getAD_Client_ID())) {
 					loginErrMsg = Msg.getMsg(m_ctx, "FailedLogin");
 					return null;
 				}
+				client = prefixClient;
 			}
 		}
 
@@ -1375,8 +1399,7 @@ public class Login implements ILogin
 				.append("         WHERE c.AD_Client_ID=AD_User.AD_Client_ID")
 				.append("         AND c.IsActive='Y') AND ")
 				.append(" AD_User.IsActive='Y'");
-		if (client != null)
-			where.append(" AND AD_Client_ID IN (0,").append(client.getAD_Client_ID()).append(")");
+
 		List<MUser> users = null;
 		List<Object> parms= new ArrayList<>();
 		if(searchKey_login)
@@ -1393,6 +1416,11 @@ public class Login implements ILogin
 			parms.add(m_SSOPrincipalConfig.getSSO_PrincipalConfig_ID());
 		}
 
+		// Append the client last to match the AD_UserIdentity placeholders added by iDempiere 11.
+		if (client != null) {
+			where.append(isSSOEnable ? " AND AD_Client_ID=?" : " AND AD_Client_ID IN (0,?)");
+			parms.add(client.getAD_Client_ID());
+		}
 		try {
 			PO.setCrossTenantSafe();
 			users = new Query(m_ctx, MUser.Table_Name, where.toString(), null)
@@ -1679,11 +1707,26 @@ public class Login implements ILogin
 	 *  Get Roles.
 	 *  <p>
 	 *  Sets Client info in context and loads its roles.
+	 *  @param  app_user  user id
 	 *  @param  client    client information
 	 *  @param roleTypes comma separated list of the role types allowed to login (NULL can be added)
 	 *  @return list of valid roles KeyNodePairs or null if in error
 	 */
 	public KeyNamePair[] getRoles(String app_user, KeyNamePair client, String roleTypes) {
+		return getRoles(app_user, client, roleTypes, false);
+	}
+
+	/**
+	 *  Get Roles.
+	 *  <p>
+	 *  Sets Client info in context and loads its roles.
+	 *  @param app_user user id
+	 *  @param client client information
+	 *  @param roleTypes comma separated list of the role types allowed to login (NULL can be added)
+	 *  @param restrictToClientUser true to restrict user match to {@code u.AD_Client_ID=client.getKey()}
+	 *  @return list of valid roles KeyNodePairs or null if in error
+	 */
+	public KeyNamePair[] getRoles(String app_user, KeyNamePair client, String roleTypes, boolean restrictToClientUser) {
 		if (client == null)
 			throw new IllegalArgumentException("Tenant missing");
 
@@ -1696,6 +1739,8 @@ public class Login implements ILogin
 			.append(" INNER JOIN AD_User_Roles ur ON (u.AD_User_ID=ur.AD_User_ID AND ur.IsActive='Y')")
 			.append(" INNER JOIN AD_Role r ON (ur.AD_Role_ID=r.AD_Role_ID AND r.IsActive='Y') ");
 		sql.append("WHERE ur.AD_Client_ID=? AND ");
+		if (restrictToClientUser)
+			sql.append("u.AD_Client_ID=? AND ");
 		if(!isSSOEnable)
 			sql.append(" u.Password IS NOT NULL AND ");
 		boolean searchKey_login = MSysConfig.getBooleanValue(MSysConfig.USE_SEARCH_KEY_FOR_LOGIN, false);
@@ -1724,6 +1769,9 @@ public class Login implements ILogin
 			pstmt = DB.prepareStatement(sql.toString(), null);
 			int i = 1; 
 			pstmt.setInt(i++, client.getKey());
+			if (restrictToClientUser)
+				pstmt.setInt(i++, client.getKey());
+			// Use the running index because the tenant restriction shifts the iDempiere 11 identity and provider parameters.
 			pstmt.setString(i++, getAppUser(app_user));
 			if (searchKey_login)
 			{
@@ -1781,13 +1829,25 @@ public class Login implements ILogin
 	 * @return clients
 	 */
     public KeyNamePair[] getClients() {		
+		// iDempiere 11 uses the configured provider to determine SSO mode for callers of getClients().
+		return getClients(null, MSysConfig.getBooleanValue(MSysConfig.ENABLE_SSO, false) && m_SSOPrincipalConfig != null);
+	}
+
+	public KeyNamePair[] getClients(String tenant, boolean isSSOLogin) {
 		if (Env.getContext(m_ctx,Env.AD_USER_ID).length() == 0){
 			throw new UnsupportedOperationException("Missing Context #AD_User_ID");
 		}
 		
 		loginErrMsg = null;
 		isPasswordExpired = false;
-		boolean isSSOEnable = MSysConfig.getBooleanValue(MSysConfig.ENABLE_SSO, false) && m_SSOPrincipalConfig != null;
+		MClient tenantClient = null;
+		if (!Util.isEmpty(tenant, true)) {
+			tenantClient = MClient.getByLoginPrefix(tenant.trim());
+			if (tenantClient == null) {
+				loginErrMsg = Msg.getMsg(m_ctx, "FailedLogin");
+				return new KeyNamePair[0];
+			}
+		}
 		int AD_User_ID = Env.getContextAsInt(m_ctx, Env.AD_USER_ID);
 		KeyNamePair[] retValue = null;
 		ArrayList<KeyNamePair> clientList = new ArrayList<KeyNamePair>();
@@ -1799,13 +1859,17 @@ public class Login implements ILogin
                          .append(" AND cli.IsActive='Y'")
                          .append(" AND u.IsActive='Y'")
                          .append(" AND u.AD_User_ID=? ")
-						 .append(" AND cli.AuthenticationType IN ").append(isSSOEnable ? " ('SSO', 'AAS') " : " ('APO', 'AAS') ")
-						 .append(" ORDER BY cli.Name");
+						 .append(" AND cli.AuthenticationType IN ").append(isSSOLogin ? " ('SSO', 'AAS') " : " ('APO', 'AAS') ");
+		if (tenantClient != null)
+			sql.append(" AND cli.AD_Client_ID=? ");
+		sql.append(" ORDER BY cli.Name");
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		try {
 			pstmt = DB.prepareStatement(sql.toString(),null);
 			pstmt.setInt(1, AD_User_ID);
+			if (tenantClient != null)
+				pstmt.setInt(2, tenantClient.getAD_Client_ID());
 			rs = pstmt.executeQuery();
 			
 			while (rs.next() && rs != null) {

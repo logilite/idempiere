@@ -102,37 +102,52 @@ public class AdempiereMonitorFilter implements Filter
 			boolean isSSOEnable = MSysConfig.getBooleanValue(MSysConfig.ENABLE_SSO_IDEMPIERE_MONITOR, false);
 			if (isSSOEnable) {
 				try {
-					m_SSOPrincipal = SSOUtils.getSSOPrincipalService();
+					MSSOPrincipalConfig config = MSSOPrincipalConfig.getDefaultSSOPrincipalConfig(0);
+					m_SSOPrincipal = config != null ? SSOUtils.getSSOPrincipalServiceForConfig(config) : null;
 
-					if (m_SSOPrincipal != null) {
+					if (m_SSOPrincipal != null && config != null) {
+						String configUU = config.getSSO_PrincipalConfig_UU();
 						if (m_SSOPrincipal.hasAuthenticationCode(req, resp)) {
-							// Use authentication code get get token
+							// Clear any prior SSO token before exchanging the callback code
+							SSOUtils.clearSSOSessionToken(session);
 							String currentUri = req.getRequestURL().toString();
-							m_SSOPrincipal.getAuthenticationToken(req, resp, SSOUtils.SSO_MODE_MONITOR);
-							if (!resp.isCommitted())
+							m_SSOPrincipal.getAuthenticationToken(
+									SSOUtils.wrapRequestForTokenBinding(req, configUU), resp, SSOUtils.SSO_MODE_MONITOR);
+							if (!resp.isCommitted()) {
 								resp.sendRedirect(currentUri);
+							}
 							return;
-						} else if (!m_SSOPrincipal.isAuthenticated(req, resp)) {
-							// Redirect to SSO sing in page for authentication
-							m_SSOPrincipal.redirectForAuthentication(req, resp, SSOUtils.SSO_MODE_MONITOR);
-							return;
-						}
-						// validate the user
-						if (checkSSOAuthorization(m_SSOPrincipal, session.getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN)))
-						{
-							chain.doFilter(request, response);
-							return;
+						} else {
+							Object token = SSOUtils.getValidatedSessionToken(req.getSession(false), configUU);
+							if (token == null || !m_SSOPrincipal.isAuthenticated(req, resp)) {
+								if (session != null && (token != null || SSOUtils.getSSOSessionToken(session) != null
+										|| session.getAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN) != null)) {
+									m_SSOPrincipal.removePrincipalFromSession(req);
+									SSOUtils.clearSSOSessionToken(session);
+								}
+								// Redirect to SSO sing in page for authentication
+								m_SSOPrincipal.redirectForAuthentication(req, resp, SSOUtils.SSO_MODE_MONITOR);
+								return;
+							}
+							// validate the user
+							if (checkSSOAuthorization(m_SSOPrincipal, token))
+							{
+								chain.doFilter(request, response);
+								return;
+							}
 						}
 					}
-					session.removeAttribute(ISSOPrincipalService.SSO_PRINCIPAL_SESSION_TOKEN);
+					SSOUtils.clearSSOSessionToken(req.getSession(false));
+					// Stop after the redirect so the iDempiere 11 fallback authentication block cannot write a second response.
 					resp.sendRedirect("idempiereMonitor");
 				} catch (Throwable exc) {
 					log.log(Level.SEVERE, "Exception while authenticating: ", exc);
 					if (m_SSOPrincipal != null)
 						m_SSOPrincipal.removePrincipalFromSession(req);
-						resp.setStatus(500);
-						response.setContentType("text/html");
-						response.getWriter().append(SSOUtils.getCreateErrorResponce(exc.getLocalizedMessage()));
+					SSOUtils.clearSSOSessionToken(req.getSession(false));
+					resp.setStatus(500);
+					response.setContentType("text/html");
+					response.getWriter().append(SSOUtils.getCreateErrorResponce(exc.getLocalizedMessage()));
 					return;
 				}
 			}
@@ -171,7 +186,7 @@ public class AdempiereMonitorFilter implements Filter
 		try
 		{
 			String username = principalService.getUserName(token);
-			return validateUser(username, null, true, MSSOPrincipalConfig.getDefaultSSOPrincipalConfig());
+			return validateUser(username, null, true, MSSOPrincipalConfig.getDefaultSSOPrincipalConfig(0));
 		}
 		catch (Exception e)
 		{
